@@ -57,6 +57,34 @@ export declare const SignInRefused: import("@arki/failure").FailureDefinition<"a
 }, {
     reason: "credentials" | "rateLimited" | "unknown" | "unverified";
 }>>;
+/** Why a sign-up was refused. The one list behind the failure data and the form's texts. */
+export declare const SIGN_UP_FAILURE_REASONS: readonly ['emailTaken', 'notInvited', 'weakPassword', 'rateLimited', 'unknown'];
+/**
+ * A sign-up was refused: the email has an account, the app is invite-only, the password is too
+ * short or too long, or too many attempts. The reason is the only detail; the server's own text
+ * never reaches the form.
+ * @fix Show the reason to the person signing up: sign in instead, ask for an invite, pick another password, or wait.
+ * @verify bun run test -- src/react/account-handlers.test.ts
+ */
+export declare const SignUpRefused: import("@arki/failure").FailureDefinition<"auth.sign_up_refused", import("better-auth").StandardSchemaV1<{
+    reason: "emailTaken" | "notInvited" | "rateLimited" | "unknown" | "weakPassword";
+}, {
+    reason: "emailTaken" | "notInvited" | "rateLimited" | "unknown" | "weakPassword";
+}>>;
+/** Why a password reset was refused. The one list behind the failure data and the forms' texts. */
+export declare const PASSWORD_RESET_FAILURE_REASONS: readonly ['invalidToken', 'weakPassword', 'rateLimited', 'unknown'];
+/**
+ * A password reset was refused: the link is wrong, expired or used, the new password is too short
+ * or too long, or too many attempts. Asking for a reset for an unknown email is not refused, so the
+ * answer never tells whether an account exists.
+ * @fix Show the reason: ask for a new link, pick another password, or wait.
+ * @verify bun run test -- src/react/account-handlers.test.ts
+ */
+export declare const PasswordResetRefused: import("@arki/failure").FailureDefinition<"auth.password_reset_refused", import("better-auth").StandardSchemaV1<{
+    reason: "invalidToken" | "rateLimited" | "unknown" | "weakPassword";
+}, {
+    reason: "invalidToken" | "rateLimited" | "unknown" | "weakPassword";
+}>>;
 /** Definitions for route.failures, errorMap and client revival. */
 export declare const AUTH_FAILURES: readonly [import("@arki/failure").FailureDefinition<"auth.unauthenticated", undefined>, import("@arki/failure").FailureDefinition<"auth.forbidden", undefined>, import("@arki/failure").FailureDefinition<"auth.not_found", undefined>, import("@arki/failure").FailureDefinition<"auth.rate_limited", import("better-auth").StandardSchemaV1<{
     retryAfter?: number | undefined;

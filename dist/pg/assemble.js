@@ -5,6 +5,7 @@ import { APIError, createAuthMiddleware } from 'better-auth/api';
 import { bearer, magicLink, oAuthProxy, organization } from 'better-auth/plugins';
 import { PASSWORD_MIN_LENGTH } from '../constants.js';
 import { AUTH_ERROR_CODES, AuthError, isAuthError } from '../errors.js';
+import { sealToken } from '../seal.js';
 import { AUTH_BASE_PATH } from './events.js';
 import { LINK_MINUTES } from './mail.js';
 import { CLIENT_KEY_KIND_HEADER } from './security/client-key.js';
@@ -25,10 +26,27 @@ export function engineSchema(tables) {
     };
 }
 const originOf = (url) => new URL(url).origin;
+/** The account columns that hold provider tokens: what `sealTokens` seals. */
+const TOKEN_FIELDS = ['accessToken', 'refreshToken', 'idToken'];
+/**
+ * The token fields of an account write, sealed. Only fields the write sets are returned, so an
+ * update that leaves a token alone does not touch it. A token already sealed (the engine writes the
+ * stored refresh token back when a refresh returns none) stays as it is.
+ */
+async function sealedTokens(account, publicKey) {
+    const data = {};
+    for (const field of TOKEN_FIELDS) {
+        const token = account[field];
+        if (typeof token === 'string')
+            data[field] = await sealToken(token, publicKey);
+    }
+    return { data };
+}
 export function engineOptions(input) {
     const { definition, runtime, callbacks } = input;
+    const { sealPublicKey } = runtime;
     const { methods, verifyEmail, sessions, workspaces, account } = definition;
-    const { beforeUserCreate, sessionCreating } = callbacks;
+    const { beforeUserCreate, sessionCreating, invitationCreated, beforeWorkspaceDelete, beforeTeamDelete } = callbacks;
     const password = methods.includes('password');
     const verifiesSignUp = password && verifyEmail !== 'none';
     // E003 is thrown before this runs whenever a method sends mail; this keeps the closures total.
@@ -48,7 +66,11 @@ export function engineOptions(input) {
                     storeToken: 'hashed',
                     expiresIn: LINK_MINUTES.magicLink * 60,
                     disableSignUp: !definition.magicLink.signUp,
-                    sendMagicLink: ({ email, url }, ctx) => sendLink('magicLink', email, url, ctx?.request),
+                    sendMagicLink: async ({ email, url, metadata }, ctx) => {
+                        if (input.callbacks.linkMinted(metadata, url))
+                            return;
+                        await sendLink('magicLink', email, url, ctx?.request);
+                    },
                 }),
             ]
             : []),
@@ -58,7 +80,40 @@ export function engineOptions(input) {
                 // The relying party id is the host of `runtime.url`; only that origin may answer a ceremony.
                 passkey({ rpName: definition.passkey.rpName, origin: originOf(runtime.url) }),
             ]),
-        ...(workspaces === undefined ? [] : [organization({ teams: { enabled: workspaces.teams } })]),
+        ...(workspaces === undefined
+            ? []
+            : [
+                organization({
+                    // A new workspace starts with no teams: the engine's default team (named after the workspace,
+                    // with its creator on it) is a team nobody asked for. So it may also go back to none: the
+                    // engine otherwise refuses to delete a workspace's last team.
+                    teams: { enabled: workspaces.teams, defaultTeam: { enabled: false }, allowRemovingAllTeams: true },
+                    // The app erases what it keeps in a workspace or team first; a throw stops the engine's delete.
+                    organizationHooks: {
+                        ...(beforeWorkspaceDelete !== undefined && {
+                            beforeDeleteOrganization: async ({ organization }) => {
+                                await beforeWorkspaceDelete({ organizationId: organization.id });
+                            },
+                        }),
+                        ...(beforeTeamDelete !== undefined && {
+                            beforeDeleteTeam: async ({ team, organization }) => {
+                                await beforeTeamDelete({ organizationId: organization.id, teamId: team.id });
+                            },
+                        }),
+                    },
+                    ...(invitationCreated !== undefined && {
+                        sendInvitationEmail: (data, request) => invitationCreated({
+                            id: data.id,
+                            email: data.email,
+                            role: data.role,
+                            organization: { id: data.organization.id, name: data.organization.name },
+                            inviter: { name: data.inviter.user.name, email: data.inviter.user.email },
+                            expiresAt: data.invitation.expiresAt,
+                            ...(request !== undefined && { request }),
+                        }),
+                    }),
+                }),
+            ]),
         ...(sessions.bearer ? [bearer()] : []),
         ...input.plugins,
     ];
@@ -101,6 +156,13 @@ export function engineOptions(input) {
         },
         account: { accountLinking: { enabled: account.linking } },
         databaseHooks: {
+            // Every account write goes through here: a first sign-in, a linked provider, a refresh.
+            ...(sealPublicKey !== undefined && {
+                account: {
+                    create: { before: account => sealedTokens(account, sealPublicKey) },
+                    update: { before: account => sealedTokens(account, sealPublicKey) },
+                },
+            }),
             user: { create: { after: (user, ctx) => callbacks.userCreated(user, ctx?.path, ctx?.body) } },
             // Every session the engine writes goes through here: every sign-in path and `actingAs`.
             session: {

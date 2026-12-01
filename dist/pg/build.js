@@ -5,31 +5,42 @@ import { betterAuth } from 'better-auth';
 import { APIError } from 'better-auth/api';
 import { makeSignature } from 'better-auth/crypto';
 import { getTableColumns } from 'drizzle-orm';
+import { z } from '@arki/contracts';
 import { dialectOf } from '@arki/db/dialect';
 import { isFailure } from '@arki/failure';
 import { is, recordSchema } from '@arki/schema';
 import { ID_TOKEN_METHODS, isIdTokenMethod, isSocialMethod, resolveDefinition } from '../definition.js';
 import { AUTH_ERROR_CODES, AuthError, isAuthError } from '../errors.js';
 import { log } from '../log.js';
+import { authCapabilities } from '../react/capabilities.js';
 import { isUserId, toPrincipal, toPrincipalSession, toUserRow } from '../principal.js';
+import { sealKeyBytes } from '../seal-keys.js';
 import { engineOptions } from './assemble.js';
 import { AUTH_BASE_PATH, createEmitter, enginePath, failureOf, idTokenMethodOf, methodOfSource, requestIdOf, runObserver, signInMethodOf, } from './events.js';
 import { additionalFieldsFromColumns } from './fields.js';
-import { authMail } from './mail.js';
+import { authMail, LINK_MINUTES } from './mail.js';
 import { assertAuthSecret } from './secret.js';
 import { CLIENT_KEY_HEADER, clientIpSchema, socketAddressOf, withClientKey, withoutCallerClientKey, withoutClientKey, withoutTrailingSlashes, } from './security/client-key.js';
 import { kvRateLimitStorage } from './security/kv-storage.js';
 import { createSessions } from './sessions.js';
 import { observeAuth } from './telemetry.js';
-import { ENGINE_SESSION_COLUMNS } from './types.js';
+import { ENGINE_SESSION_COLUMNS, GOOGLE_ACCESS_TYPES } from './types.js';
+/** The `metadata` `signInLink` sends with its mint, so the send step knows to hand the link back. */
+const mintRequestSchema = z.object({ arkiSignInLink: z.string().min(1) });
 const invalid = (message) => {
     throw new AuthError(AUTH_ERROR_CODES.invalidConfig, `[@arki/auth] ${message}`);
 };
+const googleAccessTypeSchema = z.enum(GOOGLE_ACCESS_TYPES);
+/** `runtime().providers.<name>: null`: the provider is declared, but off in this environment. */
+const providerOffSchema = z.null();
+function isProviderOff(providers, method) {
+    return is(providers, recordSchema) && is(Reflect.get(providers, method), providerOffSchema);
+}
 const nonEmptyText = (value) => typeof value === 'string' && value.trim() !== '';
 /** Reads one provider's credentials from the runtime values; anything missing is `ARKI_AUTH_E001`. */
 function credentialsOf(providers, method) {
     const entry = is(providers, recordSchema) ? Reflect.get(providers, method) : undefined;
-    const field = (key) => is(entry, recordSchema) ? Reflect.get(entry, key) : undefined;
+    const field = (key) => (is(entry, recordSchema) ? Reflect.get(entry, key) : undefined);
     const clientId = field('clientId');
     const clientSecret = field('clientSecret');
     if (!nonEmptyText(clientId) || !nonEmptyText(clientSecret)) {
@@ -50,7 +61,11 @@ function socialProvidersFor(methods, providers) {
         };
         switch (method) {
             case 'google': {
-                result.google = credentials;
+                const accessType = field('accessType');
+                if (accessType !== undefined && !is(accessType, googleAccessTypeSchema)) {
+                    invalid(`\`runtime().providers.google.accessType\` must be one of ${GOOGLE_ACCESS_TYPES.join(', ')}.`);
+                }
+                result.google = { ...credentials, ...(is(accessType, googleAccessTypeSchema) && { accessType }) };
                 break;
             }
             case 'apple': {
@@ -175,6 +190,11 @@ function closedAccountPaths(account) {
         ...(account.delete ? [] : ['/delete-user', '/delete-user/callback']),
     ]);
 }
+/**
+ * The engine routes that read stored provider tokens and hand them out (or send them to the
+ * provider). With `sealTokens` set they would hand out sealed text, so they answer 404.
+ */
+const SEALED_TOKEN_PATHS = ['/get-access-token', '/refresh-token', '/account-info'];
 const AUTH_ERROR_CODE_NAMES = new Set(Object.values(AUTH_ERROR_CODES));
 const isAuthErrorCode = (value) => typeof value === 'string' && AUTH_ERROR_CODE_NAMES.has(value);
 /**
@@ -228,6 +248,16 @@ export function buildAuth(definition, bindings) {
     if (runtime.clientIp !== undefined && !is(runtime.clientIp, clientIpSchema)) {
         invalid("`runtime().clientIp` is `{ header: '<name>' }` or `{ from: 'socket' }`, never both.");
     }
+    // Checked at boot, so a bad key stops the deploy instead of the first sign-in that stores a token.
+    const sealTokens = runtime.sealTokens;
+    if (sealTokens !== undefined) {
+        sealKeyBytes('public', sealTokens.publicKey);
+        if (sealTokens.privateKey !== undefined)
+            sealKeyBytes('private', sealTokens.privateKey);
+        log.debug('Auth "{app}" seals provider tokens before it stores them; its token routes are closed.', {
+            app: resolved.app.name,
+        });
+    }
     // Every method creates accounts (password and magic-link sign-up, a first social sign-in) or
     // mails an address the caller picks (password reset, magic link). Without a client address those
     // requests share one key, and one client could use it up for everyone.
@@ -245,7 +275,15 @@ export function buildAuth(definition, bindings) {
         log.warn('Auth "{app}" counts rate limits in memory, per process: each replica has its own budget. Bind a shared `@arki/kv` store to share one.', { app: resolved.app.name, key: resolved.app.key });
     }
     const providers = runtime.providers;
-    const socialProviders = socialProvidersFor(resolved.methods, providers);
+    const offProviders = resolved.methods.filter((method) => isSocialMethod(method) && isProviderOff(providers, method));
+    for (const method of offProviders) {
+        log.warn('Auth "{app}" boots without {method}: `runtime().providers.{method}` is null, so it is off here.', {
+            app: resolved.app.name,
+            method,
+        });
+    }
+    const socialProviders = socialProvidersFor(resolved.methods.filter(method => !(isSocialMethod(method) && offProviders.includes(method))), providers);
+    const capabilities = authCapabilities(definition, offProviders);
     const additionalFields = additionalFieldsFromColumns(tables.User, resolved.fields, resolved.signUpFields);
     const emit = createEmitter(bindings.on);
     const onSessionCreating = bindings.on?.sessionCreating;
@@ -259,7 +297,12 @@ export function buildAuth(definition, bindings) {
         : additionalFieldsFromColumns(tables.Session, [...appSessionColumns].filter(name => !pluginSessionColumns.has(name)), [], false);
     const roles = bindings.roles ?? (() => []);
     const workspaces = resolved.workspaces !== undefined;
-    const closedPaths = closedAccountPaths(resolved.account);
+    const closedPaths = new Set([
+        ...closedAccountPaths(resolved.account),
+        ...(sealTokens === undefined ? [] : SEALED_TOKEN_PATHS),
+    ]);
+    /** Links `signInLink` is waiting for, by its mint id: empty until the engine hands the url over. */
+    const mintedLinks = new Map();
     const engine = betterAuth(engineOptions({
         definition: resolved,
         runtime: {
@@ -269,6 +312,7 @@ export function buildAuth(definition, bindings) {
             production: runtime.production,
             trustedOrigins: runtime.trustedOrigins ?? [],
             clientIpHeader,
+            sealPublicKey: sealTokens?.publicKey,
         },
         db: bindings.db,
         provider: dialectOf(bindings.db) ?? invalid('`db` is neither a Drizzle Postgres nor a Drizzle SQLite database.'),
@@ -327,6 +371,19 @@ export function buildAuth(definition, bindings) {
                     }
                     return Object.fromEntries(entries);
                 },
+            linkMinted: (metadata, url) => {
+                if (!is(metadata, mintRequestSchema))
+                    return false;
+                const mintId = metadata.arkiSignInLink;
+                // An id nobody is waiting for (a caller who made one up) is an ordinary mailed link.
+                if (!mintedLinks.has(mintId))
+                    return false;
+                mintedLinks.set(mintId, url);
+                return true;
+            },
+            invitationCreated: bindings.sendInvitation,
+            beforeWorkspaceDelete: bindings.on?.beforeWorkspaceDelete,
+            beforeTeamDelete: bindings.on?.beforeTeamDelete,
             sessionCreated: async (session) => {
                 if (onSessionCreated === undefined)
                     return;
@@ -438,7 +495,7 @@ export function buildAuth(definition, bindings) {
         }
         return response;
     }
-    const supportsIdToken = (provider) => isIdTokenMethod(provider) && resolved.methods.includes(provider);
+    const supportsIdToken = (provider) => isIdTokenMethod(provider) && resolved.methods.includes(provider) && !offProviders.includes(provider);
     async function signInWithIdToken(input) {
         const { provider, idToken, nonce, headers, clientAddress } = input;
         // Read as a plain string: a caller without the types can pass anything.
@@ -462,7 +519,10 @@ export function buildAuth(definition, bindings) {
         // routes: the same store, rule and client-IP header. A failing store throws `E503` from here.
         const response = await engine.handler(new Request(new URL(`${AUTH_BASE_PATH}/sign-in/social`, runtime.url), {
             method: 'POST',
-            headers: engineHeadersOf(headers, { header: clientIpHeader, ...(clientAddress !== undefined && { address: clientAddress }) }),
+            headers: engineHeadersOf(headers, {
+                header: clientIpHeader,
+                ...(clientAddress !== undefined && { address: clientAddress }),
+            }),
             body: JSON.stringify({ provider, idToken: { token: idToken, ...(nonce !== undefined && { nonce }) } }),
         }));
         if (!response.ok) {
@@ -498,6 +558,36 @@ export function buildAuth(definition, bindings) {
             await emit.signIn({ principal: signedIn, method: provider, requestId });
         log.debug('Signed in with a {provider} id token', { provider: name });
         return { token, principal: signedIn };
+    }
+    async function signInLink(input) {
+        if (!resolved.methods.includes('magicLink'))
+            invalid('`signInLink` needs the `magicLink` method.');
+        const email = input.email.trim().toLowerCase();
+        const context = await engineContext();
+        if ((await context.internalAdapter.findUserByEmail(email)) === null) {
+            log.debug('No sign-in link: no user has that address');
+            return null;
+        }
+        // The engine's own magic-link endpoint mints the token (hashed at rest, single use, expiring),
+        // so this link is exactly a mailed one; only its delivery differs.
+        const mintId = crypto.randomUUID();
+        mintedLinks.set(mintId, '');
+        try {
+            const response = await engine.handler(new Request(new URL('/api/auth/sign-in/magic-link', runtime.url), {
+                method: 'POST',
+                headers: { 'content-type': 'application/json', origin: new URL(runtime.url).origin },
+                body: JSON.stringify({ email, callbackURL: input.callbackURL ?? '/', metadata: { arkiSignInLink: mintId } }),
+            }));
+            const url = mintedLinks.get(mintId);
+            if (!response.ok || url === undefined || url === '') {
+                throw new AuthError(AUTH_ERROR_CODES.invalidConfig, `[@arki/auth] The engine minted no sign-in link (HTTP ${response.status}).`);
+            }
+            log.debug('Minted a sign-in link for an operator');
+            return { url, expiresAt: new Date(Date.now() + LINK_MINUTES.magicLink * 60_000) };
+        }
+        finally {
+            mintedLinks.delete(mintId);
+        }
     }
     const testing = {
         async signIn(user, options = {}) {
@@ -553,11 +643,13 @@ export function buildAuth(definition, bindings) {
     log.debug('Auth "{key}" built with {methods}', { key: resolved.app.key, methods: resolved.methods.join(', ') });
     return {
         definition,
+        capabilities,
         handler: request => observeAuth('auth.handler', () => handler(request)),
         principal: headers => observeAuth('auth.principal', () => principal(headers)),
         sessions,
         supportsIdToken,
         signInWithIdToken: input => observeAuth('auth.sign_in_with_id_token', () => signInWithIdToken(input)),
+        signInLink: input => observeAuth('auth.sign_in_link', () => signInLink(input)),
         engine,
         testing,
     };

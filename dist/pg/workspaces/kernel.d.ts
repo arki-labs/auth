@@ -8,6 +8,8 @@ import { AccessDenied, ResourceMissing } from '../../boundary-failures.js';
  * 1. READ — {@link workspaceReadFilter} builds the single 3-level visibility
  *    predicate every scoped query must AND into its WHERE, so the tenant
  *    predicate is defined in exactly one place and can't drift per query.
+ *    {@link workspaceReadersOf} is the same rule turned around, from a row to
+ *    the people who can see it; both build on one description of the levels.
  * 2. WRITE — {@link resolveWriteScope} is the gate every create/move passes
  *    through: it validates the actor's rights at the *target* scope and returns
  *    the scope columns to persist (or throws). {@link reassignScope} sequences a
@@ -65,6 +67,52 @@ export declare function resetWorkspaceRegistry(): void;
  * callers that cluster must include (organization_id, team_id) in their key.
  */
 export declare function workspaceReadFilter(config: WorkspaceResourceConfig, ctx: WorkspaceContext): SQL;
+/**
+ * The same visibility rule as {@link workspaceReadFilter}, turned around: from each row of a
+ * registered resource to the people who can see it. For work with no session that needs every
+ * reader of each row (a job that scores or notifies per person), or one person's rows in every
+ * organization they belong to.
+ *
+ * The kernel does not know the app's tables, so `membership` passes the workspace tables
+ * (`createWorkspaceTables` makes them): `Member` (`userId`, `organizationId`), `Team` (`id`,
+ * `organizationId`) and `TeamMember` (`userId`, `teamId`).
+ *
+ * A query uses the pieces together: LEFT JOIN `members` ON `joinOn` (one row per member of the
+ * row's organization; none for a personal row), select `readerId` (the joined member, or the
+ * row's owner on a personal row), and AND `visible` into the WHERE: it keeps the members who may
+ * see the row under the three levels. For one person's rows, also AND `eq(readerId, theirId)`.
+ *
+ * @example
+ * const readers = workspaceReadersOf(getWorkspaceResource(notes), { Member, Team, TeamMember });
+ * const pairs = await db
+ *   .select({ noteId: notes.id, readerId: readers.readerId })
+ *   .from(notes)
+ *   .leftJoin(readers.members, readers.joinOn)
+ *   .where(readers.visible);
+ */
+export declare function workspaceReadersOf<TMembership extends {
+    readonly Member: PgTable & {
+        readonly userId: PgColumn;
+        readonly organizationId: PgColumn;
+    };
+    readonly Team: PgTable & {
+        readonly id: PgColumn;
+        readonly organizationId: PgColumn;
+    };
+    readonly TeamMember: PgTable & {
+        readonly userId: PgColumn;
+        readonly teamId: PgColumn;
+    };
+}>(config: WorkspaceResourceConfig, membership: TMembership): {
+    members: PgTable<import("drizzle-orm/pg-core").TableConfig> & {
+        readonly userId: PgColumn;
+        readonly organizationId: PgColumn;
+    };
+    joinOn: SQL<unknown>;
+    /** The joined member on a shared row; the row's owner on a personal row (no member joins it). */
+    readerId: SQL<string>;
+    visible: SQL<unknown>;
+};
 /**
  * Validate a write at `target` scope and return the scope columns to persist
  * (D-WS-005/007/009). Returns {@link AccessDenied} (403) when the actor lacks

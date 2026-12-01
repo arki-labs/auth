@@ -8,7 +8,7 @@ import type { AuthMethod, ResolvedDefinition } from '../definition.js';
 import type { AdditionalFields } from './fields.js';
 import type { AuthMail } from './mail.js';
 import type { RateLimitStorage } from './security/kv-storage.js';
-import type { AuthDb, AuthTable, AuthTables } from './types.js';
+import type { AuthDb, AuthEvents, AuthTable, AuthTables, WorkspaceInvitation } from './types.js';
 export type SocialProviders = NonNullable<BetterAuthOptions['socialProviders']>;
 export type EngineRuntime = {
     readonly url: string;
@@ -18,6 +18,8 @@ export type EngineRuntime = {
     readonly trustedOrigins: readonly string[];
     /** The one header the engine reads the client address from. Never a caller-set default. */
     readonly clientIpHeader: string;
+    /** `sealTokens.publicKey`, checked at boot. Set: provider tokens are sealed before they are stored. */
+    readonly sealPublicKey: string | undefined;
 };
 export type EngineCallbacks = {
     /** Refuses a user creation by throwing `AuthError`. Absent: no gate (and no engine validation hook). */
@@ -32,6 +34,16 @@ export type EngineCallbacks = {
     /** The app's values for a new session's own columns. Absent: no hook. */
     readonly sessionCreating: ((session: object, request: Request | undefined) => Promise<Readonly<Record<string, unknown>>>) | undefined;
     readonly sessionCreated: (session: object) => Promise<void>;
+    /**
+     * Takes a magic link `signInLink` asked for, by the `metadata` it sent. `true` when the link was
+     * taken: it is handed back to the caller and never mailed.
+     */
+    readonly linkMinted: (metadata: unknown, url: string) => boolean;
+    /** Tells the invited person (`sendInvitation`). Absent: invitations are made and nobody is told. */
+    readonly invitationCreated: ((invitation: WorkspaceInvitation) => Promise<void>) | undefined;
+    /** The app's `beforeWorkspaceDelete` and `beforeTeamDelete`. A throw stops the delete. */
+    readonly beforeWorkspaceDelete?: AuthEvents<unknown, unknown>['beforeWorkspaceDelete'];
+    readonly beforeTeamDelete?: AuthEvents<unknown, unknown>['beforeTeamDelete'];
 };
 export type EngineInput = {
     readonly definition: ResolvedDefinition;

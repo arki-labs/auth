@@ -5,5 +5,5 @@
  * `@arki/auth/workspaces`.
  */
 export { createWorkspaceForeignKeys, createWorkspaceTables } from './schema.js';
-export { canSeeRow, getWorkspaceResource, reassignScope, registerWorkspaceResource, resetWorkspaceRegistry, resolveWriteScope, workspaceReadFilter, } from './kernel.js';
+export { canSeeRow, getWorkspaceResource, reassignScope, registerWorkspaceResource, resetWorkspaceRegistry, resolveWriteScope, workspaceReadersOf, workspaceReadFilter, } from './kernel.js';
 //# sourceMappingURL=index.js.map

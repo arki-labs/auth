@@ -1,6 +1,6 @@
 {
   "package": "@arki/auth",
-  "version": "0.6.0",
+  "version": "0.7.0",
   "entries": [
     {
       "subpath": ".",
@@ -34,8 +34,8 @@
       "subpath": ".",
       "name": "AUTH_ERROR_CODES",
       "kind": "variable",
-      "signature": "export declare const AUTH_ERROR_CODES: { /** * Unknown method, missing provider credentials, unknown `user.fields` name, bad duration. * * @fix Fix the definition or the `runtime()` bindings named in the message. * @verify bun run test -- src/pg/assemble.test.ts */ readonly invalidConfig: 'ARKI_AUTH_E001'; /** * The secret is missing or shorter than `AUTH_SECRET_MIN_LENGTH` in production. * * @fix Set `AUTH_SECRET` to a random string of at least 32 characters. * @verify bun run test -- src/testing/production-boot.test.ts */ readonly weakSecret: 'ARKI_AUTH_E002'; /** * A method sends mail and no mailer was given. * * @fix Add the `mail(...)` plugin before the auth plugin, or drop the methods that send mail. * @verify bun run test -- src/pg/mail.test.ts */ readonly mailRequired: 'ARKI_AUTH_E003'; /** * The engine's user lacks a column the definition exposes. * * @fix Add the column to the user table, or remove its name from `user.fields`. * @verify bun run test -- src/principal.test.ts */ readonly principalShape: 'ARKI_AUTH_E004'; /** * A testing helper was called while `production` is true. * * @fix Call testing helpers only from tests, never with `production: true`. * @verify bun run test -- src/testing/index.test.ts */ readonly testingInProduction: 'ARKI_AUTH_E005'; /** * The mailer failed to send an auth mail. * * @fix Check the mail transport and its keys, then ask for the mail again. * @verify bun run test -- src/pg/mail.test.ts */ readonly mailFailed: 'ARKI_AUTH_E006'; /** * A feature is on without its tables (`workspaces`). * * @fix Add the workspace tables and the two session columns, then rebuild the auth. * @verify bun run test -- src/pg/assemble.test.ts */ readonly tableMissing: 'ARKI_AUTH_E007'; /** * A procedure checks a policy its contract meta does not declare (`.meta({ policy })`). A bug. * * @fix Declare the policy in the procedure's contract meta with `.meta({ policy })`. * @verify bun run test -- src/orpc-policies.test.ts */ readonly policyNotDeclared: 'ARKI_AUTH_E008'; /** * Production with no `runtime().clientIp`. Every method creates accounts (password and * magic-link sign-up, a first social sign-in) or mails an address the caller picks (password * reset, magic link), and those requests would have no client address to count on. * * @fix Set `runtime().clientIp` to `{ header: '<the header your proxy writes>' }`, or `{ from: 'socket' }` without a proxy. * @verify bun run test -- src/pg/security/rate-limit.test.ts */ readonly clientAddressRequired: 'ARKI_AUTH_E009'; /** * `clientIp: { from: 'socket' }` in production, and the request carries no socket address * (`request.ip`), or an id-token sign-in came without `clientAddress`. The request is refused: * without an address its rate limit would be shared by every caller. * * @fix Serve through a runtime that sets `request.ip` (srvx: TanStack Start, Nitro, h3), or use `clientIp: { header }` behind a proxy. Pass `clientAddress` to `signInWithIdToken`. * @verify bun run test -- src/pg/security/rate-limit.test.ts */ readonly socketAddressMissing: 'ARKI_AUTH_E010'; /** * No principal, or a cookie and a bearer token on one request. * * @fix Sign in, and send either the cookie or the bearer token, not both. * @verify bun run test -- src/steps.test.ts */ readonly unauthenticated: 'ARKI_AUTH_E401'; /** * A `role()` or `verified` check refused the principal. * * @fix Verify the email, or give the user the required role. * @verify bun run test -- src/steps.test.ts */ readonly forbidden: 'ARKI_AUTH_E403'; /** * The rate limiter refused the request. * * @fix Wait for the `Retry-After` seconds, then try again. * @verify bun run test -- src/pg/sessions.test.ts */ readonly rateLimited: 'ARKI_AUTH_E429'; /** * The rate-limit store failed, so the request is refused rather than let through. * * @fix Bring the rate-limit store (Redis through `@arki/kv`) back up. Do not turn the limiter off. * @verify bun run test -- src/pg/sessions.test.ts */ readonly storeUnavailable: 'ARKI_AUTH_E503'; };",
-      "jsdocSummary": "Stable error codes. Boot mistakes (`E001`–`E003`, `E007`, `E009`) throw while the auth is built; `E008` is a procedure whose contract does not declare its policy; the rest are request-time failures that the transports turn into their wire shape."
+      "signature": "export declare const AUTH_ERROR_CODES: { /** * Unknown method, missing provider credentials, unknown `user.fields` name, bad duration. * * @fix Fix the definition or the `runtime()` bindings named in the message. * @verify bun run test -- src/pg/assemble.test.ts */ readonly invalidConfig: 'ARKI_AUTH_E001'; /** * The secret is missing or shorter than `AUTH_SECRET_MIN_LENGTH` in production. * * @fix Set `AUTH_SECRET` to a random string of at least 32 characters. * @verify bun run test -- src/testing/production-boot.test.ts */ readonly weakSecret: 'ARKI_AUTH_E002'; /** * A method sends mail and no mailer was given. * * @fix Add the `mail(...)` plugin before the auth plugin, or drop the methods that send mail. * @verify bun run test -- src/pg/mail.test.ts */ readonly mailRequired: 'ARKI_AUTH_E003'; /** * The engine's user lacks a column the definition exposes. * * @fix Add the column to the user table, or remove its name from `user.fields`. * @verify bun run test -- src/principal.test.ts */ readonly principalShape: 'ARKI_AUTH_E004'; /** * A testing helper was called while `production` is true. * * @fix Call testing helpers only from tests, never with `production: true`. * @verify bun run test -- src/testing/index.test.ts */ readonly testingInProduction: 'ARKI_AUTH_E005'; /** * The mailer failed to send an auth mail. * * @fix Check the mail transport and its keys, then ask for the mail again. * @verify bun run test -- src/pg/mail.test.ts */ readonly mailFailed: 'ARKI_AUTH_E006'; /** * A feature is on without its tables (`workspaces`). * * @fix Add the workspace tables and the two session columns, then rebuild the auth. * @verify bun run test -- src/pg/assemble.test.ts */ readonly tableMissing: 'ARKI_AUTH_E007'; /** * A procedure checks a policy its contract meta does not declare (`.meta({ policy })`). A bug. * * @fix Declare the policy in the procedure's contract meta with `.meta({ policy })`. * @verify bun run test -- src/orpc-policies.test.ts */ readonly policyNotDeclared: 'ARKI_AUTH_E008'; /** * Production with no `runtime().clientIp`. Every method creates accounts (password and * magic-link sign-up, a first social sign-in) or mails an address the caller picks (password * reset, magic link), and those requests would have no client address to count on. * * @fix Set `runtime().clientIp` to `{ header: '<the header your proxy writes>' }`, or `{ from: 'socket' }` without a proxy. * @verify bun run test -- src/pg/security/rate-limit.test.ts */ readonly clientAddressRequired: 'ARKI_AUTH_E009'; /** * `clientIp: { from: 'socket' }` in production, and the request carries no socket address * (`request.ip`), or an id-token sign-in came without `clientAddress`. The request is refused: * without an address its rate limit would be shared by every caller. * * @fix Serve through a runtime that sets `request.ip` (srvx: TanStack Start, Nitro, h3), or use `clientIp: { header }` behind a proxy. Pass `clientAddress` to `signInWithIdToken`. * @verify bun run test -- src/pg/security/rate-limit.test.ts */ readonly socketAddressMissing: 'ARKI_AUTH_E010'; /** * A seal key does not parse: `runtime().sealTokens` at boot, or the key given to `sealToken` or * `unsealToken`. Often a truncated env value, or the public and private keys swapped. * * @fix Set the keys to the `publicKey` and `privateKey` text one `createSealKeys()` call returned, unchanged. * @verify bun run test -- src/seal.test.ts */ readonly sealKeyInvalid: 'ARKI_AUTH_E011'; /** * No principal, or a cookie and a bearer token on one request. * * @fix Sign in, and send either the cookie or the bearer token, not both. * @verify bun run test -- src/steps.test.ts */ readonly unauthenticated: 'ARKI_AUTH_E401'; /** * A `role()` or `verified` check refused the principal. * * @fix Verify the email, or give the user the required role. * @verify bun run test -- src/steps.test.ts */ readonly forbidden: 'ARKI_AUTH_E403'; /** * The rate limiter refused the request. * * @fix Wait for the `Retry-After` seconds, then try again. * @verify bun run test -- src/pg/sessions.test.ts */ readonly rateLimited: 'ARKI_AUTH_E429'; /** * The rate-limit store failed, so the request is refused rather than let through. * * @fix Bring the rate-limit store (Redis through `@arki/kv`) back up. Do not turn the limiter off. * @verify bun run test -- src/pg/sessions.test.ts */ readonly storeUnavailable: 'ARKI_AUTH_E503'; };",
+      "jsdocSummary": "Stable error codes. Boot mistakes (`E001`–`E003`, `E007`, `E009`, `E011`) throw while the auth is built; `E008` is a procedure whose contract does not declare its policy; the rest are request-time failures that the transports turn into their wire shape."
     },
     {
       "subpath": ".",
@@ -214,6 +214,20 @@
     },
     {
       "subpath": ".",
+      "name": "PASSWORD_RESET_FAILURE_REASONS",
+      "kind": "variable",
+      "signature": "export declare const PASSWORD_RESET_FAILURE_REASONS: readonly ['invalidToken', 'weakPassword', 'rateLimited', 'unknown'];",
+      "jsdocSummary": "Why a password reset was refused. The one list behind the failure data and the forms' texts."
+    },
+    {
+      "subpath": ".",
+      "name": "PasswordResetRefused",
+      "kind": "variable",
+      "signature": "export declare const PasswordResetRefused: import(\"@arki/failure\").FailureDefinition<\"auth.password_reset_refused\", import(\"better-auth\").StandardSchemaV1<{ reason: \"invalidToken\" | \"rateLimited\" | \"unknown\" | \"weakPassword\"; }, { reason: \"invalidToken\" | \"rateLimited\" | \"unknown\" | \"weakPassword\"; }>>;",
+      "jsdocSummary": "A password reset was refused: the link is wrong, expired or used, the new password is too short or too long, or too many attempts. Asking for a reset for an unknown email is not refused, so the answer never tells whether an account exists."
+    },
+    {
+      "subpath": ".",
       "name": "Policies",
       "kind": "type",
       "signature": "export type Policies<Subjects, P, T> = { readonly tree: T; /** * Type-only, never set: the subjects and the principal. `principal` is a parameter on purpose, * so a check accepts any principal that has at least what the policies read. */ readonly '~types'?: { readonly subjects: Subjects; readonly principal: (principal: P) => void; }; };",
@@ -361,10 +375,24 @@
     },
     {
       "subpath": ".",
+      "name": "SIGN_UP_FAILURE_REASONS",
+      "kind": "variable",
+      "signature": "export declare const SIGN_UP_FAILURE_REASONS: readonly ['emailTaken', 'notInvited', 'weakPassword', 'rateLimited', 'unknown'];",
+      "jsdocSummary": "Why a sign-up was refused. The one list behind the failure data and the form's texts."
+    },
+    {
+      "subpath": ".",
       "name": "SignInRefused",
       "kind": "variable",
       "signature": "export declare const SignInRefused: import(\"@arki/failure\").FailureDefinition<\"auth.sign_in_refused\", import(\"better-auth\").StandardSchemaV1<{ reason: \"credentials\" | \"rateLimited\" | \"unknown\" | \"unverified\"; }, { reason: \"credentials\" | \"rateLimited\" | \"unknown\" | \"unverified\"; }>>;",
       "jsdocSummary": "A sign-in was refused: wrong credentials, an unverified email, or too many attempts. The reason is the only detail; the server's own text never reaches the form."
+    },
+    {
+      "subpath": ".",
+      "name": "SignUpRefused",
+      "kind": "variable",
+      "signature": "export declare const SignUpRefused: import(\"@arki/failure\").FailureDefinition<\"auth.sign_up_refused\", import(\"better-auth\").StandardSchemaV1<{ reason: \"emailTaken\" | \"notInvited\" | \"rateLimited\" | \"unknown\" | \"weakPassword\"; }, { reason: \"emailTaken\" | \"notInvited\" | \"rateLimited\" | \"unknown\" | \"weakPassword\"; }>>;",
+      "jsdocSummary": "A sign-up was refused: the email has an account, the app is invite-only, the password is too short or too long, or too many attempts. The reason is the only detail; the server's own text never reaches the form."
     },
     {
       "subpath": ".",
@@ -622,7 +650,7 @@
       "subpath": "./pg",
       "name": "Auth",
       "kind": "type",
-      "signature": "export type Auth<D extends AuthDefinition, T extends AuthTables> = { readonly definition: D; /** Serves the engine's routes under `/api/auth`. */ readonly handler: (request: Request) => Promise<Response>; /** Who is calling, or `null` for a guest. A cookie and a bearer token together are `ARKI_AUTH_E401`. */ readonly principal: (headers: Headers) => Promise<PrincipalFor<D, T> | null>; readonly sessions: AuthSessions<PrincipalFor<D, T>, SessionIdOf<T>, UserIdOf<T>>; /** * Whether the definition enables `provider` and the engine can verify its id tokens. Narrows * `provider` for `signInWithIdToken`, so app code can branch without naming a disabled method. */ readonly supportsIdToken: (provider: SocialMethod) => provider is IdTokenMethodsOf<D>; /** * Native sign-in: verifies the provider's id token, signs the user in (creating them on first * use) and returns the bearer token with its principal. `null` when the sign-in is refused: a * token that fails verification (signature, audience, issuer, age, nonce), no email from the * provider, an unverified email, or an existing user while `account.linking` is off. Needs * `sessions: { bearer: true }` (`ARKI_AUTH_E001` otherwise). Rate limited like the sign-in routes: * `ARKI_AUTH_E429` over the limit, `ARKI_AUTH_E503` when the store fails. */ readonly signInWithIdToken: (input: IdTokenSignIn<D>) => Promise<IdTokenSession<PrincipalFor<D, T>> | null>; /** The engine itself: for the E2E handler, tests and the escape hatch. Not for app code. */ readonly engine: AuthEngine; /** Test-only helpers. Every call throws `ARKI_AUTH_E005` in production. */ readonly testing: AuthTestingApi<UserRow<D, T>>; };",
+      "signature": "export type Auth<D extends AuthDefinition, T extends AuthTables> = { readonly definition: D; /** * What this server serves, as flags for UI. Unlike `authClient.capabilities`, `social` leaves out * the providers the runtime turned off with `providers.<name>: null`. Plain data: send it to the * browser (a loader, a server function) so the UI offers only what works here. */ readonly capabilities: AuthCapabilities<D>; /** Serves the engine's routes under `/api/auth`. */ readonly handler: (request: Request) => Promise<Response>; /** Who is calling, or `null` for a guest. A cookie and a bearer token together are `ARKI_AUTH_E401`. */ readonly principal: (headers: Headers) => Promise<PrincipalFor<D, T> | null>; readonly sessions: AuthSessions<PrincipalFor<D, T>, SessionIdOf<T>, UserIdOf<T>>; /** * Whether the definition enables `provider` and the engine can verify its id tokens. Narrows * `provider` for `signInWithIdToken`, so app code can branch without naming a disabled method. */ readonly supportsIdToken: (provider: SocialMethod) => provider is IdTokenMethodsOf<D>; /** * Native sign-in: verifies the provider's id token, signs the user in (creating them on first * use) and returns the bearer token with its principal. `null` when the sign-in is refused: a * token that fails verification (signature, audience, issuer, age, nonce), no email from the * provider, an unverified email, or an existing user while `account.linking` is off. Needs * `sessions: { bearer: true }` (`ARKI_AUTH_E001` otherwise). Rate limited like the sign-in routes: * `ARKI_AUTH_E429` over the limit, `ARKI_AUTH_E503` when the store fails. */ readonly signInWithIdToken: (input: IdTokenSignIn<D>) => Promise<IdTokenSession<PrincipalFor<D, T>> | null>; /** * A one-time magic link that signs in as the user with `email`, handed back instead of mailed. * For operator tools (impersonation, support), never for the user's own sign-in: whoever opens * the link is signed in as that user, so give it only to the approved operator. It lasts as long * as a mailed magic link and works once. `null` when no user has that address (none is created). * Needs the `magicLink` method (`ARKI_AUTH_E001` otherwise). */ readonly signInLink: (input: SignInLinkInput) => Promise<SignInLink | null>; /** The engine itself: for the E2E handler, tests and the escape hatch. Not for app code. */ readonly engine: AuthEngine; /** Test-only helpers. Every call throws `ARKI_AUTH_E005` in production. */ readonly testing: AuthTestingApi<UserRow<D, T>>; };",
       "jsdocSummary": "A working auth. Build it with {@link createAuth }."
     },
     {
@@ -643,7 +671,7 @@
       "subpath": "./pg",
       "name": "AuthBindings",
       "kind": "type",
-      "signature": "export type AuthBindings<D extends AuthDefinition, T extends AuthTables, S extends SessionValues<T> = SessionValues<T>> = { readonly db: AuthDb; readonly tables: T & TablesExposing<D>; /** Read once, at boot. */ readonly runtime: () => AuthRuntime<D>; /** Required when a method sends mail (password, magic link) → `ARKI_AUTH_E003` at boot. */ readonly mail?: Pick<Mailer, 'send'>; /** Replace the default `@arki/mail/templates/auth` mails. */ readonly templates?: Partial<AuthTemplates>; /** The brand (`appName`, `from`) of each auth mail, picked per request. Default: the app's name and the mailer's sender. */ readonly mailBrand?: AuthMailBrandPicker; /** * Required in production: `{ store: kv }` (shared by every replica) or `{ store: 'memory' }` * (per process, logged as a warning at boot). `false` turns rate limiting off, outside production only. */ readonly rateLimit?: RateLimitBinding | false; /** The principal's roles. A throwing resolver fails the request; it never makes a guest. */ readonly roles?: (user: UserRow<D, T>) => readonly string[] | Promise<readonly string[]>; readonly on?: AuthBindingEvents<D, T, OnlySessionColumns<S, SessionValues<T>>>; /** Escape hatch: `tanstackStart()`, app plugins. */ readonly plugins?: readonly BetterAuthPlugin[]; };",
+      "signature": "export type AuthBindings<D extends AuthDefinition, T extends AuthTables, S extends SessionValues<T> = SessionValues<T>> = { readonly db: AuthDb; readonly tables: T & TablesExposing<D>; /** Read once, at boot. */ readonly runtime: () => AuthRuntime<D>; /** Required when a method sends mail (password, magic link) → `ARKI_AUTH_E003` at boot. */ readonly mail?: Pick<Mailer, 'send'>; /** Replace the default `@arki/mail/templates/auth` mails. */ readonly templates?: Partial<AuthTemplates>; /** The brand (`appName`, `from`) of each auth mail, picked per request. Default: the app's name and the mailer's sender. */ readonly mailBrand?: AuthMailBrandPicker; /** * Required in production: `{ store: kv }` (shared by every replica) or `{ store: 'memory' }` * (per process, logged as a warning at boot). `false` turns rate limiting off, outside production only. */ readonly rateLimit?: RateLimitBinding | false; /** The principal's roles. A throwing resolver fails the request; it never makes a guest. */ readonly roles?: (user: UserRow<D, T>) => readonly string[] | Promise<readonly string[]>; readonly on?: AuthBindingEvents<D, T, OnlySessionColumns<S, SessionValues<T>>>; /** * Tells the invited person about a workspace invitation (the definition turns `workspaces` on). * Runs on every invite and every re-sent invite (`resend: true`), before the engine answers. The * app builds the link from `invitation.id` and sends its own mail. The engine logs a throw and * still answers 200 with the invitation made, so log your own send failures; a re-send tries * again. Without it, invitations are made and nobody is told. */ readonly sendInvitation?: (invitation: WorkspaceInvitation) => Promise<void>; /** Escape hatch: `tanstackStart()`, app plugins. */ readonly plugins?: readonly BetterAuthPlugin[]; };",
       "jsdocSummary": ""
     },
     {
@@ -685,7 +713,7 @@
       "subpath": "./pg",
       "name": "AuthEvents",
       "kind": "type",
-      "signature": "export type AuthEvents<P, U> = { readonly beforeUserCreate?: (event: { readonly email: string; readonly method: AuthMethod; readonly request?: Request; }) => void | Promise<void>; readonly userCreated?: (event: { readonly user: U; readonly method: AuthMethod; }) => void | Promise<void>; readonly signIn?: (event: { readonly principal: P; readonly method: AuthMethod; readonly requestId: AuthRequestId; }) => void | Promise<void>; readonly signInFailed?: (event: { readonly method: AuthMethod; readonly reason: SignInFailure; readonly requestId: AuthRequestId; }) => void | Promise<void>; readonly passwordChanged?: (event: { readonly userId: string; readonly reason: 'change' | 'reset'; }) => void | Promise<void>; readonly signOut?: (event: { readonly principal: P; }) => void | Promise<void>; };",
+      "signature": "export type AuthEvents<P, U> = { /** * Runs before the engine deletes a workspace, once it has checked that the caller may. Erase or move what the * app keeps in the workspace here. The engine's own delete runs in several steps outside one transaction, so an * app row that still points into the workspace can stop it halfway and leave the workspace with no members. * A throw stops the delete before the engine deletes anything. The ids are the engine's, with the prefixes the * app's workspace tables give them; parse them with the app's own id schemas. */ readonly beforeWorkspaceDelete?: (event: { readonly organizationId: string; }) => void | Promise<void>; /** Runs before the engine deletes one team of a workspace, as `beforeWorkspaceDelete` does for a workspace. */ readonly beforeTeamDelete?: (event: { readonly organizationId: string; readonly teamId: string; }) => void | Promise<void>; readonly beforeUserCreate?: (event: { readonly email: string; readonly method: AuthMethod; readonly request?: Request; }) => void | Promise<void>; readonly userCreated?: (event: { readonly user: U; readonly method: AuthMethod; }) => void | Promise<void>; readonly signIn?: (event: { readonly principal: P; readonly method: AuthMethod; readonly requestId: AuthRequestId; }) => void | Promise<void>; readonly signInFailed?: (event: { readonly method: AuthMethod; readonly reason: SignInFailure; readonly requestId: AuthRequestId; }) => void | Promise<void>; readonly passwordChanged?: (event: { readonly userId: string; readonly reason: 'change' | 'reset'; }) => void | Promise<void>; readonly signOut?: (event: { readonly principal: P; }) => void | Promise<void>; };",
       "jsdocSummary": "Plain functions called after the fact. They never change the response; a throwing observer is logged. Only `beforeUserCreate` can refuse, by throwing an `AuthError`. Events never carry tokens, cookies, headers or bodies."
     },
     {
@@ -748,7 +776,7 @@
       "subpath": "./pg",
       "name": "AuthRuntime",
       "kind": "type",
-      "signature": "export type AuthRuntime<D> = { /** The URL this backend answers on. */ readonly url: string; /** The deployed URL, when OAuth callbacks must go through it (`oAuthProxy`). */ readonly productionUrl?: string; /** Signs cookies and tokens. At least 32 characters when `production`. */ readonly secret: string | undefined; readonly production: boolean; readonly trustedOrigins?: readonly string[]; /** * Where the client address comes from. Others, like a spoofed `x-forwarded-for`, are ignored. * Production needs it (`ARKI_AUTH_E009`). */ readonly clientIp?: ClientIpSource; } & ProvidersFor<D>;",
+      "signature": "export type AuthRuntime<D> = { /** The URL this backend answers on. */ readonly url: string; /** The deployed URL, when OAuth callbacks must go through it (`oAuthProxy`). */ readonly productionUrl?: string; /** Signs cookies and tokens. At least 32 characters when `production`. */ readonly secret: string | undefined; readonly production: boolean; readonly trustedOrigins?: readonly string[]; /** * Where the client address comes from. Others, like a spoofed `x-forwarded-for`, are ignored. * Production needs it (`ARKI_AUTH_E009`). */ readonly clientIp?: ClientIpSource; /** * Seals the provider tokens (`accessToken`, `refreshToken`, `idToken`) before the engine writes * them to the account table, with `sealToken` from `@arki/auth/seal`. Both keys come from one * `createSealKeys()` call. Give `privateKey` only to the process that opens tokens (a worker); * a process without it still signs people in and seals new tokens. Boot checks both keys * (`ARKI_AUTH_E011`). While set, the engine's token routes (`/get-access-token`, * `/refresh-token`, `/account-info`) answer 404: they would hand out sealed text. */ readonly sealTokens?: { readonly publicKey: string; readonly privateKey?: string; }; } & ProvidersFor<D>;",
       "jsdocSummary": "Values read at boot (from env), never at import."
     },
     {
@@ -909,7 +937,7 @@
       "subpath": "./pg",
       "name": "ProviderCredentialsMap",
       "kind": "type",
-      "signature": "export type ProviderCredentialsMap = { readonly google: ClientCredentials; readonly apple: ClientCredentials & { /** * The native app's bundle id. Native Apple id tokens name it as their audience, so * `signInWithIdToken` needs it; without it the audience checked is `clientId` (the Services ID * of web sign-in). */ readonly appBundleIdentifier?: string; }; readonly facebook: ClientCredentials; readonly microsoft: ClientCredentials & { readonly tenantId?: string; }; readonly github: ClientCredentials; };",
+      "signature": "export type ProviderCredentialsMap = { readonly google: ClientCredentials & { /** * `'offline'` asks Google for a refresh token, so the app can call Google APIs on the user's * behalf after the access token expires (about an hour), such as a nightly mailbox read. * Google sends one when the user consents to a scope set. Default: Google's (`'online'`). */ readonly accessType?: (typeof GOOGLE_ACCESS_TYPES)[number]; }; readonly apple: ClientCredentials & { /** * The native app's bundle id. Native Apple id tokens name it as their audience, so * `signInWithIdToken` needs it; without it the audience checked is `clientId` (the Services ID * of web sign-in). */ readonly appBundleIdentifier?: string; }; readonly facebook: ClientCredentials; readonly microsoft: ClientCredentials & { readonly tenantId?: string; }; readonly github: ClientCredentials; };",
       "jsdocSummary": "Credentials per social provider."
     },
     {
@@ -963,6 +991,20 @@
     },
     {
       "subpath": "./pg",
+      "name": "SignInLink",
+      "kind": "type",
+      "signature": "export type SignInLink = { readonly url: string; readonly expiresAt: Date; };",
+      "jsdocSummary": ""
+    },
+    {
+      "subpath": "./pg",
+      "name": "SignInLinkInput",
+      "kind": "type",
+      "signature": "export type SignInLinkInput = { readonly email: string; /** Where the link lands once signed in: a path on the app, or a trusted origin. Default `/`. */ readonly callbackURL?: string; };",
+      "jsdocSummary": ""
+    },
+    {
+      "subpath": "./pg",
       "name": "TestSignInOptions",
       "kind": "type",
       "signature": "export type TestSignInOptions = { readonly via?: PrincipalVia; readonly password?: string; };",
@@ -995,6 +1037,13 @@
       "kind": "variable",
       "signature": "export declare const verificationIdColumns: { primaryColumn: (name?: string) => import(\"@arki/db/pg\").SetHasRuntimeDefault<import(\"@arki/db/pg\").Set$Type<import(\"@arki/db/pg\").SetIsPrimaryKey<import(\"@arki/db/pg\").SetNotNull<import(\"@arki/db/pg\").PgVarcharBuilder<[string, ...string[]]>>>, `verif_${string}`>>; optionalColumn: (name: string) => import(\"@arki/db/pg\").SetHasRuntimeDefault<import(\"@arki/db/pg\").Set$Type<import(\"@arki/db/pg\").PgVarcharBuilder<[string, ...string[]]>, `verif_${string}` | null>>; requiredColumn: (name: string) => import(\"@arki/db/pg\").SetHasRuntimeDefault<import(\"@arki/db/pg\").Set$Type<import(\"@arki/db/pg\").SetNotNull<import(\"@arki/db/pg\").PgVarcharBuilder<[string, ...string[]]>>, `verif_${string}`>>; reference: (name: string) => import(\"@arki/db/pg\").Set$Type<import(\"@arki/db/pg\").SetNotNull<import(\"@arki/db/pg\").PgVarcharBuilder<[string, ...string[]]>>, `verif_${string}`>; optionalReference: (name: string) => import(\"@arki/db/pg\").Set$Type<import(\"@arki/db/pg\").PgVarcharBuilder<[string, ...string[]]>, `verif_${string}`>; foreignKey: (name: string, referenceFn: () => import(\"@arki/db/pg\").PgColumn, options?: { onDelete?: import(\"@arki/db/id\").OnDelete; }) => import(\"@arki/db/pg\").Set$Type<import(\"@arki/db/pg\").SetNotNull<import(\"@arki/db/pg\").PgVarcharBuilder<[string, ...string[]]>>, `verif_${string}`>; optionalForeignKey: (name: string, referenceFn: () => import(\"@arki/db/pg\").PgColumn, options?: { onDelete?: import(\"@arki/db/id\").OnDelete; }) => import(\"@arki/db/pg\").Set$Type<import(\"@arki/db/pg\").PgVarcharBuilder<[string, ...string[]]>, `verif_${string}`>; createForeignKeyFactory: (referenceFn: () => import(\"@arki/db/pg\").PgColumn) => { required: (name: string, options?: { onDelete?: import(\"@arki/db/id\").OnDelete; }) => import(\"@arki/db/pg\").Set$Type<import(\"@arki/db/pg\").SetNotNull<import(\"@arki/db/pg\").PgVarcharBuilder<[string, ...string[]]>>, `verif_${string}`>; optional: (name: string, options?: { onDelete?: import(\"@arki/db/id\").OnDelete; }) => import(\"@arki/db/pg\").Set$Type<import(\"@arki/db/pg\").PgVarcharBuilder<[string, ...string[]]>, `verif_${string}`>; }; };",
       "jsdocSummary": ""
+    },
+    {
+      "subpath": "./pg",
+      "name": "WorkspaceInvitation",
+      "kind": "type",
+      "signature": "export type WorkspaceInvitation = { /** The invitation's id. The accept and decline endpoints take it, so the app's link carries it. */ readonly id: string; /** The invited address, lower case. Only a user with this address can accept. */ readonly email: string; /** The role the person gets on accepting (`member`, `admin`, `owner`, or several, comma-separated). */ readonly role: string; readonly organization: { readonly id: string; readonly name: string; }; readonly inviter: { readonly name: string; readonly email: string; }; readonly expiresAt: Date; /** The invite request: it can pick the mail's brand. */ readonly request?: Request; };",
+      "jsdocSummary": "A workspace invitation, as `sendInvitation` gets it: who is asked to join which workspace, by whom."
     },
     {
       "subpath": "./pg/workspaces",
@@ -1075,6 +1124,13 @@
     },
     {
       "subpath": "./pg/workspaces",
+      "name": "workspaceReadersOf",
+      "kind": "function",
+      "signature": "export declare function workspaceReadersOf<TMembership extends { readonly Member: PgTable & { readonly userId: PgColumn; readonly organizationId: PgColumn; }; readonly Team: PgTable & { readonly id: PgColumn; readonly organizationId: PgColumn; }; readonly TeamMember: PgTable & { readonly userId: PgColumn; readonly teamId: PgColumn; }; }>(config: WorkspaceResourceConfig, membership: TMembership): { members: PgTable<import(\"drizzle-orm/pg-core\").TableConfig> & { readonly userId: PgColumn; readonly organizationId: PgColumn; }; joinOn: SQL<unknown>; /** The joined member on a shared row; the row's owner on a personal row (no member joins it). */ readerId: SQL<string>; visible: SQL<unknown>; };",
+      "jsdocSummary": "The same visibility rule as {@link workspaceReadFilter}, turned around: from each row of a registered resource to the people who can see it. For work with no session that needs every reader of each row (a job that scores or notifies per person), or one person's rows in every organization they belong to."
+    },
+    {
+      "subpath": "./pg/workspaces",
       "name": "workspaceReadFilter",
       "kind": "function",
       "signature": "export declare function workspaceReadFilter(config: WorkspaceResourceConfig, ctx: WorkspaceContext): SQL;",
@@ -1091,7 +1147,7 @@
       "subpath": "./react",
       "name": "AuthCapabilities",
       "kind": "type",
-      "signature": "export type AuthCapabilities<D extends AuthDefinition = AuthDefinition> = { /** Every enabled method, as declared. */ readonly methods: D['methods']; /** The enabled social providers, in declaration order. */ readonly social: readonly SocialMethodsOf<D>[]; readonly password: boolean; readonly magicLink: boolean; /** `authClient.signIn.passkey()` and the `authClient.passkey` API are there. */ readonly passkey: boolean; readonly workspaces: boolean; };",
+      "signature": "export type AuthCapabilities<D extends AuthDefinition = AuthDefinition> = { /** Every enabled method, as declared. */ readonly methods: D['methods']; /** * The enabled social providers, in declaration order. From the server (`auth.capabilities`) it * leaves out the ones its runtime turned off with `providers.<name>: null`; from the client * (`authClient.capabilities`) it lists every declared one, since the browser cannot see the * server's runtime. */ readonly social: readonly SocialMethodsOf<D>[]; readonly password: boolean; readonly magicLink: boolean; /** `authClient.signIn.passkey()` and the `authClient.passkey` API are there. */ readonly passkey: boolean; readonly workspaces: boolean; };",
       "jsdocSummary": ""
     },
     {
@@ -1117,10 +1173,94 @@
     },
     {
       "subpath": "./react",
+      "name": "createPasswordResetHandlers",
+      "kind": "function",
+      "signature": "export declare function createPasswordResetHandlers(authClient: PasswordResetCapableAuthClient, { resetTo }: PasswordResetHandlerOptions): PasswordResetHandlers;",
+      "jsdocSummary": "Wires the auth client to {@link PasswordResetHandlers}. Pass the result as `handlers` to `useForgotPasswordForm` and `useResetPasswordForm`."
+    },
+    {
+      "subpath": "./react",
       "name": "createSignInHandlers",
       "kind": "function",
-      "signature": "export declare function createSignInHandlers(authClient: SignInCapableAuthClient, { redirectTo, onSignedIn }: SignInHandlerOptions): SignInHandlers;",
+      "signature": "export declare function createSignInHandlers(authClient: SignInCapableAuthClient, { redirectTo, onSignedIn, errorTo }: SignInHandlerOptions): SignInHandlers;",
       "jsdocSummary": "Wires a better-auth client to {@link SignInHandlers}. Pass the result as the `handlers` prop of {@link SignInForm}."
+    },
+    {
+      "subpath": "./react",
+      "name": "createSignUpHandlers",
+      "kind": "function",
+      "signature": "export declare function createSignUpHandlers(authClient: SignUpCapableAuthClient, { redirectTo, onSignedUp }: SignUpHandlerOptions): SignUpHandlers;",
+      "jsdocSummary": "Wires the auth client to {@link SignUpHandlers}. Pass the result as `handlers` to `useSignUpForm`."
+    },
+    {
+      "subpath": "./react",
+      "name": "ForgotPasswordFormOptions",
+      "kind": "type",
+      "signature": "export type ForgotPasswordFormOptions = { handlers: PasswordResetHandlers; localization?: Partial<ForgotPasswordLocalization>; };",
+      "jsdocSummary": "What `useForgotPasswordForm` reads: the handlers and optional texts."
+    },
+    {
+      "subpath": "./react",
+      "name": "ForgotPasswordFormState",
+      "kind": "type",
+      "signature": "export type ForgotPasswordFormState = ReturnType<typeof useForgotPasswordForm>;",
+      "jsdocSummary": "What `useForgotPasswordForm` returns, for skins split into several components."
+    },
+    {
+      "subpath": "./react",
+      "name": "ForgotPasswordLocalization",
+      "kind": "type",
+      "signature": "export type ForgotPasswordLocalization = typeof DEFAULT_FORGOT_PASSWORD_LOCALIZATION;",
+      "jsdocSummary": "The texts of the forgot-password form. Pass only the ones you change."
+    },
+    {
+      "subpath": "./react",
+      "name": "PasswordResetCapableAuthClient",
+      "kind": "type",
+      "signature": "export type PasswordResetCapableAuthClient = { requestPasswordReset(params: { email: string; redirectTo?: string; }): Promise<EngineResult>; resetPassword(params: { newPassword: string; token?: string; }): Promise<EngineResult>; };",
+      "jsdocSummary": "Structural subset of the engine client `createPasswordResetHandlers` needs."
+    },
+    {
+      "subpath": "./react",
+      "name": "PasswordResetHandlerOptions",
+      "kind": "type",
+      "signature": "export type PasswordResetHandlerOptions = { /** The app page the mailed link lands on, such as `/reset-password`. The engine adds `?token=…`. */ resetTo: string; };",
+      "jsdocSummary": ""
+    },
+    {
+      "subpath": "./react",
+      "name": "PasswordResetHandlers",
+      "kind": "type",
+      "signature": "export type PasswordResetHandlers = { /** Mail a reset link to `email`. An unknown email resolves the same way, so nobody learns who has an account. */ onRequestReset: (email: string) => Promise<void | PasswordResetRefusal>; /** Set `newPassword` with the `token` from the mailed link. Ends every session of the user. */ onReset: (newPassword: string, token: string) => Promise<void | PasswordResetRefusal>; };",
+      "jsdocSummary": "The async actions the forgot-password and reset-password forms call (`createPasswordResetHandlers`)."
+    },
+    {
+      "subpath": "./react",
+      "name": "PasswordResetRefusal",
+      "kind": "type",
+      "signature": "export type PasswordResetRefusal = ReturnType<typeof PasswordResetRefused>;",
+      "jsdocSummary": "A refused reset request or reset, returned by a handler. The form shows the text for its `data.reason`."
+    },
+    {
+      "subpath": "./react",
+      "name": "ResetPasswordFormOptions",
+      "kind": "type",
+      "signature": "export type ResetPasswordFormOptions = { handlers: PasswordResetHandlers; /** The `token` search param of the page the mailed link landed on; `undefined` when it is missing. */ token: string | undefined; localization?: Partial<ResetPasswordLocalization>; /** The shortest password the form accepts before calling the server. Default 8, the server's own. */ minPasswordLength?: number; };",
+      "jsdocSummary": "What `useResetPasswordForm` reads: the handlers, the token from the page URL, optional texts and length."
+    },
+    {
+      "subpath": "./react",
+      "name": "ResetPasswordFormState",
+      "kind": "type",
+      "signature": "export type ResetPasswordFormState = ReturnType<typeof useResetPasswordForm>;",
+      "jsdocSummary": "What `useResetPasswordForm` returns, for skins split into several components."
+    },
+    {
+      "subpath": "./react",
+      "name": "ResetPasswordLocalization",
+      "kind": "type",
+      "signature": "export type ResetPasswordLocalization = typeof DEFAULT_RESET_PASSWORD_LOCALIZATION;",
+      "jsdocSummary": "The texts of the reset-password form. Pass only the ones you change."
     },
     {
       "subpath": "./react",
@@ -1133,21 +1273,28 @@
       "subpath": "./react",
       "name": "SignInCapableAuthClient",
       "kind": "type",
-      "signature": "export type SignInCapableAuthClient = { signIn: { email(params: { email: string; password: string; callbackURL?: string; }): Promise<AuthClientResult>; /** Absent when the definition does not enable magic links. */ magicLink?(params: { email: string; callbackURL?: string; }): Promise<AuthClientResult>; social(params: { provider: SocialMethod; callbackURL?: string; }): Promise<AuthClientResult>; }; };",
+      "signature": "export type SignInCapableAuthClient = { signIn: { email(params: { email: string; password: string; callbackURL?: string; }): Promise<AuthClientResult>; /** Absent when the definition does not enable magic links. */ magicLink?(params: { email: string; callbackURL?: string; errorCallbackURL?: string; }): Promise<AuthClientResult>; social(params: { provider: SocialMethod; callbackURL?: string; errorCallbackURL?: string; }): Promise<AuthClientResult>; }; };",
       "jsdocSummary": "Structural subset of a better-auth client the adapter needs. Methods use method syntax (not arrow properties) so parameter checking is bivariant — an app's concrete client (with a narrower `provider` union and extra optional args) stays assignable without `any` or unsafe casts."
     },
     {
       "subpath": "./react",
       "name": "SignInForm",
       "kind": "function",
-      "signature": "export declare function SignInForm({ handlers, localization, initialMode, forgotPasswordTo, header, footer, className, definition, }: SignInFormProps): import(\"react\").JSX.Element;",
+      "signature": "export declare function SignInForm({ forgotPasswordTo, header, footer, className, ...options }: SignInFormProps): import(\"react\").JSX.Element;",
       "jsdocSummary": ""
+    },
+    {
+      "subpath": "./react",
+      "name": "SignInFormOptions",
+      "kind": "type",
+      "signature": "export type SignInFormOptions = SignInFormSource & { handlers: SignInHandlers; localization?: Partial<SignInLocalization>; /** Which mode to open in. Clamped to an available mode. */ initialMode?: Mode; };",
+      "jsdocSummary": "What `useSignInForm` reads: the definition, the handlers, and optional text and opening mode."
     },
     {
       "subpath": "./react",
       "name": "SignInFormProps",
       "kind": "type",
-      "signature": "export type SignInFormProps = SignInFormSource & { handlers: SignInHandlers; localization?: Partial<SignInLocalization>; /** Which mode to open in. Clamped to an available mode. */ initialMode?: Mode; /** Route for the \"Forgot password?\" link. Hidden when omitted. */ forgotPasswordTo?: string; /** Replaces the default title/description header entirely. */ header?: ReactNode; /** Rendered below the card body (e.g. a \"Sign up\" link). */ footer?: ReactNode; className?: string; };",
+      "signature": "export type SignInFormProps = SignInFormOptions & { /** Route for the \"Forgot password?\" link. Hidden when omitted. */ forgotPasswordTo?: string; /** Replaces the default title/description header entirely. */ header?: ReactNode; /** Rendered below the card body (e.g. a \"Sign up\" link). */ footer?: ReactNode; className?: string; };",
       "jsdocSummary": ""
     },
     {
@@ -1159,9 +1306,16 @@
     },
     {
       "subpath": "./react",
+      "name": "SignInFormState",
+      "kind": "type",
+      "signature": "export type SignInFormState = ReturnType<typeof useSignInForm>;",
+      "jsdocSummary": "What `useSignInForm` returns, for skins split into several components."
+    },
+    {
+      "subpath": "./react",
       "name": "SignInHandlerOptions",
       "kind": "type",
-      "signature": "export type SignInHandlerOptions = { /** Where to send the user after a successful sign-in. */ redirectTo: string; /** * Called after a successful password sign-in. Defaults to a full-document * navigation to `redirectTo` so the SSR session cookie is picked up. */ onSignedIn?: () => void; };",
+      "signature": "export type SignInHandlerOptions = { /** Where to send the user after a successful sign-in. */ redirectTo: string; /** * Called after a successful password sign-in. Defaults to a full-document * navigation to `redirectTo` so the SSR session cookie is picked up. */ onSignedIn?: () => void; /** * Where a magic link or a social sign-in that fails lands, such as the app's sign-in page. * The engine adds `?error=…` (an expired or used link, a cancelled provider). Without it the * engine's own error page shows. */ errorTo?: string; };",
       "jsdocSummary": ""
     },
     {
@@ -1184,6 +1338,83 @@
       "kind": "type",
       "signature": "export type SignInRefusal = ReturnType<typeof SignInRefused>;",
       "jsdocSummary": "A refused sign-in, returned by a handler. The form shows the text for its `data.reason`."
+    },
+    {
+      "subpath": "./react",
+      "name": "SignUpCapableAuthClient",
+      "kind": "type",
+      "signature": "export type SignUpCapableAuthClient = { signUp: { email(params: { name: string; email: string; password: string; callbackURL?: string; }): Promise<EngineSignUpResult>; }; };",
+      "jsdocSummary": "Structural subset of the engine client `createSignUpHandlers` needs. Method syntax keeps the parameter check bivariant, so the app's concrete client stays assignable without a cast."
+    },
+    {
+      "subpath": "./react",
+      "name": "SignUpFormOptions",
+      "kind": "type",
+      "signature": "export type SignUpFormOptions = { handlers: SignUpHandlers; localization?: Partial<SignUpLocalization>; /** The shortest password the form accepts before calling the server. Default 8, the server's own. */ minPasswordLength?: number; };",
+      "jsdocSummary": "What `useSignUpForm` reads: the handlers, and optional texts and password length."
+    },
+    {
+      "subpath": "./react",
+      "name": "SignUpFormState",
+      "kind": "type",
+      "signature": "export type SignUpFormState = ReturnType<typeof useSignUpForm>;",
+      "jsdocSummary": "What `useSignUpForm` returns, for skins split into several components."
+    },
+    {
+      "subpath": "./react",
+      "name": "SignUpHandlerOptions",
+      "kind": "type",
+      "signature": "export type SignUpHandlerOptions = { /** Where to send the user after a sign-up that signed them in. Also the verify link's landing page. */ redirectTo: string; /** * Called after a sign-up that signed the user in. Defaults to a full-document navigation to * `redirectTo`, so the SSR session cookie is picked up. Not called when the email must be * verified first (`verifyEmail: 'require'`): there is no session yet. */ onSignedUp?: () => void; };",
+      "jsdocSummary": ""
+    },
+    {
+      "subpath": "./react",
+      "name": "SignUpHandlers",
+      "kind": "type",
+      "signature": "export type SignUpHandlers = { /** * Make the account. When the engine signs the new user in, the handler navigates on (the * promise may never settle). When the email must be verified first, it resolves and the form * shows its \"check your inbox\" view. */ onSignUp: (input: { name: string; email: string; password: string; }) => Promise<void | SignUpRefusal>; };",
+      "jsdocSummary": "The async action `useSignUpForm` calls (wired to the auth client by `createSignUpHandlers`)."
+    },
+    {
+      "subpath": "./react",
+      "name": "SignUpLocalization",
+      "kind": "type",
+      "signature": "export type SignUpLocalization = typeof DEFAULT_SIGN_UP_LOCALIZATION;",
+      "jsdocSummary": "The texts of the sign-up form. Every key has a plain-English default; pass only the ones you change."
+    },
+    {
+      "subpath": "./react",
+      "name": "SignUpRefusal",
+      "kind": "type",
+      "signature": "export type SignUpRefusal = ReturnType<typeof SignUpRefused>;",
+      "jsdocSummary": "A refused sign-up, returned by a handler. The form shows the text for its `data.reason`."
+    },
+    {
+      "subpath": "./react",
+      "name": "useForgotPasswordForm",
+      "kind": "function",
+      "signature": "export declare function useForgotPasswordForm({ handlers, localization }: ForgotPasswordFormOptions): { /** The text, with the app's overrides merged over the defaults. */ localization: { title: string; description: string; email: string; emailPlaceholder: string; emailRequired: string; submitAction: string; sentTitle: string; sentDescription: string; resendPrompt: string; resendCountdown: string; resendAction: string; resentConfirmation: string; changeEmailPrompt: string; changeEmailAction: string; rateLimitedError: string; genericError: string; }; email: string; setEmail: import(\"react\").Dispatch<import(\"react\").SetStateAction<string>>; /** `'sent'`: show the \"check your inbox\" view. */ status: \"idle\" | \"sent\" | \"submitting\"; /** A submit is running: disable the controls. */ busy: boolean; /** The text to show for the last failure, or `null`. */ error: string | null; ids: { readonly email: 'forgot-password-email'; }; /** Form submit handler: checks the email, then asks for the link. */ submit: (event: FormEvent) => Promise<void>; /** Seconds left before a resend is allowed; `0` shows the resend action. */ resendIn: number; /** The link was sent again: show the confirmation instead of the resend action. */ resent: boolean; resend: () => Promise<void>; changeEmail: () => void; sentHeadingRef: (node: HTMLElement | null) => void | undefined; };",
+      "jsdocSummary": "Every piece of state and every action of a \"forgot your password?\" form, without markup. It keeps the rules: the email check, the same answer for every address, the resend cooldown and the focus move to the \"check your inbox\" view (give it `sentHeadingRef`)."
+    },
+    {
+      "subpath": "./react",
+      "name": "useResetPasswordForm",
+      "kind": "function",
+      "signature": "export declare function useResetPasswordForm({ handlers, token, localization, minPasswordLength, }: ResetPasswordFormOptions): { /** The text, with the app's overrides merged over the defaults. */ localization: { title: string; description: string; password: string; passwordPlaceholder: string; confirm: string; confirmPlaceholder: string; passwordHint: string; submitAction: string; doneTitle: string; doneDescription: string; linkIncompleteTitle: string; linkIncompleteDescription: string; passwordTooShort: string; passwordsDiffer: string; invalidTokenError: string; weakPasswordError: string; rateLimitedError: string; genericError: string; }; password: string; setPassword: import(\"react\").Dispatch<import(\"react\").SetStateAction<string>>; confirm: string; setConfirm: import(\"react\").Dispatch<import(\"react\").SetStateAction<string>>; /** `'done'`: the password is changed; show the done view with a link to sign in. */ status: \"done\" | \"idle\" | \"submitting\"; /** A submit is running: disable the controls. */ busy: boolean; /** The text to show for the last failure, or `null`. */ error: string | null; /** The input the error belongs to (show it there, set `aria-invalid`), or `null` for a form-wide error. */ errorField: \"confirm\" | \"password\" | null; ids: { readonly password: 'reset-password-new'; readonly confirm: 'reset-password-confirm'; }; minPasswordLength: number; passwordLongEnough: boolean; passwordsMatch: boolean; /** The page URL has no token: show the \"link is incomplete\" texts instead of the form. */ tokenMissing: boolean; doneHeadingRef: (node: HTMLElement | null) => void | undefined; /** Form submit handler: checks length and match, then sets the password. */ submit: (event: FormEvent) => Promise<void>; };",
+      "jsdocSummary": "Every piece of state and every action of the \"choose a new password\" form the reset link opens, without markup. It keeps the rules: length and match checks before the server is called, the text and field of each refusal, and the focus move to the done view (give it `doneHeadingRef`). When `tokenMissing` is true, show the \"link is incomplete\" texts instead of the form."
+    },
+    {
+      "subpath": "./react",
+      "name": "useSignInForm",
+      "kind": "function",
+      "signature": "export declare function useSignInForm({ definition, handlers, localization, initialMode }: SignInFormOptions): { /** The text, with the app's overrides merged over the defaults. */ localization: { title: string; description: string; email: string; emailPlaceholder: string; emailRequired: string; password: string; passwordPlaceholder: string; magicLinkAction: string; passwordAction: string; usePasswordToggle: string; useMagicLinkToggle: string; signInWith: string; orContinueWith: string; forgotPassword: string; magicLinkSentTitle: string; magicLinkSentDescription: string; magicLinkResendPrompt: string; magicLinkResendCountdown: string; magicLinkResendAction: string; magicLinkResentConfirmation: string; changeEmailPrompt: string; changeEmailAction: string; genericError: string; credentialsError: string; unverifiedError: string; rateLimitedError: string; }; /** What the definition turns on: `magicLink`, `password`, the `social` providers in order. */ methods: import(\"./capabilities.js\").AuthCapabilities<AuthDefinition>; mode: Mode; /** Both magic link and password are on, so a mode toggle is worth showing. */ canSwitchMode: boolean; /** The password field is in use (password mode, and passwords are on). */ passwordOpen: boolean; /** An email method is on, so the email form is worth showing. */ hasEmailAuth: boolean; /** The label of the submit button for the current mode. */ submitLabel: string; email: string; setEmail: import(\"react\").Dispatch<import(\"react\").SetStateAction<string>>; password: string; setPassword: import(\"react\").Dispatch<import(\"react\").SetStateAction<string>>; status: Status; /** A submit or a social sign-in is running: disable the controls. */ busy: boolean; /** The text to show for the last failure, or `null`. */ error: string | null; /** The provider whose sign-in is running, or `null`. */ socialPending: \"apple\" | \"facebook\" | \"github\" | \"google\" | \"microsoft\" | null; /** Seconds left before a resend is allowed; `0` shows the resend action. */ resendIn: number; /** The link was sent again: show the confirmation instead of the resend action. */ resent: boolean; ids: { readonly email: 'sign-in-email'; readonly password: 'sign-in-password'; }; sentHeadingRef: (node: HTMLElement | null) => void | undefined; /** Form submit handler: sends the magic link or signs in with the password. */ submit: (event: FormEvent) => Promise<void>; switchMode: (next: Mode) => void; resend: () => Promise<void>; changeEmail: () => void; signInWithSocial: (provider: SocialMethod) => Promise<void>; };",
+      "jsdocSummary": "Every piece of state and every action of the sign-in form, without markup. `SignInForm` is one skin over it; an app draws its own form from the same object and keeps the same rules: the modes the definition allows, refusal texts by reason, the resend cooldown, focus moves."
+    },
+    {
+      "subpath": "./react",
+      "name": "useSignUpForm",
+      "kind": "function",
+      "signature": "export declare function useSignUpForm({ handlers, localization, minPasswordLength }: SignUpFormOptions): { /** The text, with the app's overrides merged over the defaults. */ localization: { title: string; description: string; name: string; namePlaceholder: string; email: string; emailPlaceholder: string; password: string; passwordPlaceholder: string; passwordHint: string; submitAction: string; doneTitle: string; doneDescription: string; nameRequired: string; emailRequired: string; passwordTooShort: string; emailTakenError: string; notInvitedError: string; weakPasswordError: string; rateLimitedError: string; genericError: string; }; name: string; setName: import(\"react\").Dispatch<import(\"react\").SetStateAction<string>>; email: string; setEmail: import(\"react\").Dispatch<import(\"react\").SetStateAction<string>>; password: string; setPassword: import(\"react\").Dispatch<import(\"react\").SetStateAction<string>>; /** `'done'`: the account is made; show the \"check your inbox\" view. */ status: \"done\" | \"idle\" | \"submitting\"; /** A submit is running: disable the controls. */ busy: boolean; /** The text to show for the last failure, or `null`. */ error: string | null; /** The input the error belongs to (show it there, set `aria-invalid`), or `null` for a form-wide error. */ errorField: \"email\" | \"name\" | \"password\" | null; ids: { readonly name: 'sign-up-name'; readonly email: 'sign-up-email'; readonly password: 'sign-up-password'; }; minPasswordLength: number; /** The password meets `minPasswordLength`: a skin can tick its hint. */ passwordLongEnough: boolean; doneHeadingRef: (node: HTMLElement | null) => void | undefined; /** Form submit handler: checks the fields, then makes the account. */ submit: (event: FormEvent) => Promise<void>; };",
+      "jsdocSummary": "Every piece of state and every action of a sign-up form, without markup. Draw your own form from it; it keeps the rules: the checks before the server is called, the text and field of each refusal, and the focus move to the \"check your inbox\" view."
     },
     {
       "subpath": "./react/templates",
@@ -1214,6 +1445,41 @@
       "jsdocSummary": ""
     },
     {
+      "subpath": "./seal",
+      "name": "createSealKeys",
+      "kind": "function",
+      "signature": "export declare function createSealKeys(): Promise<{ readonly publicKey: string; readonly privateKey: string; }>;",
+      "jsdocSummary": "A new X25519 key pair for sealing, as base64url text that fits in an env var. Give `publicKey` to every process that stores tokens and `privateKey` only to the process that uses them."
+    },
+    {
+      "subpath": "./seal",
+      "name": "isSealed",
+      "kind": "function",
+      "signature": "export declare function isSealed(value: string): boolean;",
+      "jsdocSummary": "`true` when `value` was written by `sealToken` (it starts with `sealed:`), of any format version."
+    },
+    {
+      "subpath": "./seal",
+      "name": "sealToken",
+      "kind": "function",
+      "signature": "export declare function sealToken(value: string, publicKey: string): Promise<string>;",
+      "jsdocSummary": "Seals `value` with `publicKey`. Every call gives a different text, even for the same value. A value that is already sealed comes back unchanged, so sealing twice never locks it twice. Throws `ARKI_AUTH_E011` when `publicKey` does not parse."
+    },
+    {
+      "subpath": "./seal",
+      "name": "SealUnopenable",
+      "kind": "variable",
+      "signature": "export declare const SealUnopenable: import(\"@arki/failure\").FailureDefinition<\"auth.seal_unopenable\", undefined>;",
+      "jsdocSummary": "A sealed value that does not open: it was changed after sealing, cut short, sealed for another key pair, or written in a format this version does not read. The user cannot fix it; an operator must check that the private key matches the public key that sealed the value."
+    },
+    {
+      "subpath": "./seal",
+      "name": "unsealToken",
+      "kind": "function",
+      "signature": "export declare function unsealToken(value: string, privateKey: string): Promise<string | import(\"@arki/failure\").Failure<\"auth.seal_unopenable\", undefined>>;",
+      "jsdocSummary": "Opens a value `sealToken` wrote, with the private key of the same pair."
+    },
+    {
       "subpath": "./sqlite",
       "name": "accountIdColumns",
       "kind": "variable",
@@ -1238,7 +1504,7 @@
       "subpath": "./sqlite",
       "name": "Auth",
       "kind": "type",
-      "signature": "export type Auth<D extends AuthDefinition, T extends AuthTables> = { readonly definition: D; /** Serves the engine's routes under `/api/auth`. */ readonly handler: (request: Request) => Promise<Response>; /** Who is calling, or `null` for a guest. A cookie and a bearer token together are `ARKI_AUTH_E401`. */ readonly principal: (headers: Headers) => Promise<PrincipalFor<D, T> | null>; readonly sessions: AuthSessions<PrincipalFor<D, T>, SessionIdOf<T>, UserIdOf<T>>; /** * Whether the definition enables `provider` and the engine can verify its id tokens. Narrows * `provider` for `signInWithIdToken`, so app code can branch without naming a disabled method. */ readonly supportsIdToken: (provider: SocialMethod) => provider is IdTokenMethodsOf<D>; /** * Native sign-in: verifies the provider's id token, signs the user in (creating them on first * use) and returns the bearer token with its principal. `null` when the sign-in is refused: a * token that fails verification (signature, audience, issuer, age, nonce), no email from the * provider, an unverified email, or an existing user while `account.linking` is off. Needs * `sessions: { bearer: true }` (`ARKI_AUTH_E001` otherwise). Rate limited like the sign-in routes: * `ARKI_AUTH_E429` over the limit, `ARKI_AUTH_E503` when the store fails. */ readonly signInWithIdToken: (input: IdTokenSignIn<D>) => Promise<IdTokenSession<PrincipalFor<D, T>> | null>; /** The engine itself: for the E2E handler, tests and the escape hatch. Not for app code. */ readonly engine: AuthEngine; /** Test-only helpers. Every call throws `ARKI_AUTH_E005` in production. */ readonly testing: AuthTestingApi<UserRow<D, T>>; };",
+      "signature": "export type Auth<D extends AuthDefinition, T extends AuthTables> = { readonly definition: D; /** * What this server serves, as flags for UI. Unlike `authClient.capabilities`, `social` leaves out * the providers the runtime turned off with `providers.<name>: null`. Plain data: send it to the * browser (a loader, a server function) so the UI offers only what works here. */ readonly capabilities: AuthCapabilities<D>; /** Serves the engine's routes under `/api/auth`. */ readonly handler: (request: Request) => Promise<Response>; /** Who is calling, or `null` for a guest. A cookie and a bearer token together are `ARKI_AUTH_E401`. */ readonly principal: (headers: Headers) => Promise<PrincipalFor<D, T> | null>; readonly sessions: AuthSessions<PrincipalFor<D, T>, SessionIdOf<T>, UserIdOf<T>>; /** * Whether the definition enables `provider` and the engine can verify its id tokens. Narrows * `provider` for `signInWithIdToken`, so app code can branch without naming a disabled method. */ readonly supportsIdToken: (provider: SocialMethod) => provider is IdTokenMethodsOf<D>; /** * Native sign-in: verifies the provider's id token, signs the user in (creating them on first * use) and returns the bearer token with its principal. `null` when the sign-in is refused: a * token that fails verification (signature, audience, issuer, age, nonce), no email from the * provider, an unverified email, or an existing user while `account.linking` is off. Needs * `sessions: { bearer: true }` (`ARKI_AUTH_E001` otherwise). Rate limited like the sign-in routes: * `ARKI_AUTH_E429` over the limit, `ARKI_AUTH_E503` when the store fails. */ readonly signInWithIdToken: (input: IdTokenSignIn<D>) => Promise<IdTokenSession<PrincipalFor<D, T>> | null>; /** * A one-time magic link that signs in as the user with `email`, handed back instead of mailed. * For operator tools (impersonation, support), never for the user's own sign-in: whoever opens * the link is signed in as that user, so give it only to the approved operator. It lasts as long * as a mailed magic link and works once. `null` when no user has that address (none is created). * Needs the `magicLink` method (`ARKI_AUTH_E001` otherwise). */ readonly signInLink: (input: SignInLinkInput) => Promise<SignInLink | null>; /** The engine itself: for the E2E handler, tests and the escape hatch. Not for app code. */ readonly engine: AuthEngine; /** Test-only helpers. Every call throws `ARKI_AUTH_E005` in production. */ readonly testing: AuthTestingApi<UserRow<D, T>>; };",
       "jsdocSummary": "A working auth. Build it with {@link createAuth }."
     },
     {
@@ -1259,7 +1525,7 @@
       "subpath": "./sqlite",
       "name": "AuthBindings",
       "kind": "type",
-      "signature": "export type AuthBindings<D extends AuthDefinition, T extends AuthTables, S extends SessionValues<T> = SessionValues<T>> = { readonly db: AuthDb; readonly tables: T & TablesExposing<D>; /** Read once, at boot. */ readonly runtime: () => AuthRuntime<D>; /** Required when a method sends mail (password, magic link) → `ARKI_AUTH_E003` at boot. */ readonly mail?: Pick<Mailer, 'send'>; /** Replace the default `@arki/mail/templates/auth` mails. */ readonly templates?: Partial<AuthTemplates>; /** The brand (`appName`, `from`) of each auth mail, picked per request. Default: the app's name and the mailer's sender. */ readonly mailBrand?: AuthMailBrandPicker; /** * Required in production: `{ store: kv }` (shared by every replica) or `{ store: 'memory' }` * (per process, logged as a warning at boot). `false` turns rate limiting off, outside production only. */ readonly rateLimit?: RateLimitBinding | false; /** The principal's roles. A throwing resolver fails the request; it never makes a guest. */ readonly roles?: (user: UserRow<D, T>) => readonly string[] | Promise<readonly string[]>; readonly on?: AuthBindingEvents<D, T, OnlySessionColumns<S, SessionValues<T>>>; /** Escape hatch: `tanstackStart()`, app plugins. */ readonly plugins?: readonly BetterAuthPlugin[]; };",
+      "signature": "export type AuthBindings<D extends AuthDefinition, T extends AuthTables, S extends SessionValues<T> = SessionValues<T>> = { readonly db: AuthDb; readonly tables: T & TablesExposing<D>; /** Read once, at boot. */ readonly runtime: () => AuthRuntime<D>; /** Required when a method sends mail (password, magic link) → `ARKI_AUTH_E003` at boot. */ readonly mail?: Pick<Mailer, 'send'>; /** Replace the default `@arki/mail/templates/auth` mails. */ readonly templates?: Partial<AuthTemplates>; /** The brand (`appName`, `from`) of each auth mail, picked per request. Default: the app's name and the mailer's sender. */ readonly mailBrand?: AuthMailBrandPicker; /** * Required in production: `{ store: kv }` (shared by every replica) or `{ store: 'memory' }` * (per process, logged as a warning at boot). `false` turns rate limiting off, outside production only. */ readonly rateLimit?: RateLimitBinding | false; /** The principal's roles. A throwing resolver fails the request; it never makes a guest. */ readonly roles?: (user: UserRow<D, T>) => readonly string[] | Promise<readonly string[]>; readonly on?: AuthBindingEvents<D, T, OnlySessionColumns<S, SessionValues<T>>>; /** * Tells the invited person about a workspace invitation (the definition turns `workspaces` on). * Runs on every invite and every re-sent invite (`resend: true`), before the engine answers. The * app builds the link from `invitation.id` and sends its own mail. The engine logs a throw and * still answers 200 with the invitation made, so log your own send failures; a re-send tries * again. Without it, invitations are made and nobody is told. */ readonly sendInvitation?: (invitation: WorkspaceInvitation) => Promise<void>; /** Escape hatch: `tanstackStart()`, app plugins. */ readonly plugins?: readonly BetterAuthPlugin[]; };",
       "jsdocSummary": ""
     },
     {
@@ -1301,7 +1567,7 @@
       "subpath": "./sqlite",
       "name": "AuthEvents",
       "kind": "type",
-      "signature": "export type AuthEvents<P, U> = { readonly beforeUserCreate?: (event: { readonly email: string; readonly method: AuthMethod; readonly request?: Request; }) => void | Promise<void>; readonly userCreated?: (event: { readonly user: U; readonly method: AuthMethod; }) => void | Promise<void>; readonly signIn?: (event: { readonly principal: P; readonly method: AuthMethod; readonly requestId: AuthRequestId; }) => void | Promise<void>; readonly signInFailed?: (event: { readonly method: AuthMethod; readonly reason: SignInFailure; readonly requestId: AuthRequestId; }) => void | Promise<void>; readonly passwordChanged?: (event: { readonly userId: string; readonly reason: 'change' | 'reset'; }) => void | Promise<void>; readonly signOut?: (event: { readonly principal: P; }) => void | Promise<void>; };",
+      "signature": "export type AuthEvents<P, U> = { /** * Runs before the engine deletes a workspace, once it has checked that the caller may. Erase or move what the * app keeps in the workspace here. The engine's own delete runs in several steps outside one transaction, so an * app row that still points into the workspace can stop it halfway and leave the workspace with no members. * A throw stops the delete before the engine deletes anything. The ids are the engine's, with the prefixes the * app's workspace tables give them; parse them with the app's own id schemas. */ readonly beforeWorkspaceDelete?: (event: { readonly organizationId: string; }) => void | Promise<void>; /** Runs before the engine deletes one team of a workspace, as `beforeWorkspaceDelete` does for a workspace. */ readonly beforeTeamDelete?: (event: { readonly organizationId: string; readonly teamId: string; }) => void | Promise<void>; readonly beforeUserCreate?: (event: { readonly email: string; readonly method: AuthMethod; readonly request?: Request; }) => void | Promise<void>; readonly userCreated?: (event: { readonly user: U; readonly method: AuthMethod; }) => void | Promise<void>; readonly signIn?: (event: { readonly principal: P; readonly method: AuthMethod; readonly requestId: AuthRequestId; }) => void | Promise<void>; readonly signInFailed?: (event: { readonly method: AuthMethod; readonly reason: SignInFailure; readonly requestId: AuthRequestId; }) => void | Promise<void>; readonly passwordChanged?: (event: { readonly userId: string; readonly reason: 'change' | 'reset'; }) => void | Promise<void>; readonly signOut?: (event: { readonly principal: P; }) => void | Promise<void>; };",
       "jsdocSummary": "Plain functions called after the fact. They never change the response; a throwing observer is logged. Only `beforeUserCreate` can refuse, by throwing an `AuthError`. Events never carry tokens, cookies, headers or bodies."
     },
     {
@@ -1364,7 +1630,7 @@
       "subpath": "./sqlite",
       "name": "AuthRuntime",
       "kind": "type",
-      "signature": "export type AuthRuntime<D> = { /** The URL this backend answers on. */ readonly url: string; /** The deployed URL, when OAuth callbacks must go through it (`oAuthProxy`). */ readonly productionUrl?: string; /** Signs cookies and tokens. At least 32 characters when `production`. */ readonly secret: string | undefined; readonly production: boolean; readonly trustedOrigins?: readonly string[]; /** * Where the client address comes from. Others, like a spoofed `x-forwarded-for`, are ignored. * Production needs it (`ARKI_AUTH_E009`). */ readonly clientIp?: ClientIpSource; } & ProvidersFor<D>;",
+      "signature": "export type AuthRuntime<D> = { /** The URL this backend answers on. */ readonly url: string; /** The deployed URL, when OAuth callbacks must go through it (`oAuthProxy`). */ readonly productionUrl?: string; /** Signs cookies and tokens. At least 32 characters when `production`. */ readonly secret: string | undefined; readonly production: boolean; readonly trustedOrigins?: readonly string[]; /** * Where the client address comes from. Others, like a spoofed `x-forwarded-for`, are ignored. * Production needs it (`ARKI_AUTH_E009`). */ readonly clientIp?: ClientIpSource; /** * Seals the provider tokens (`accessToken`, `refreshToken`, `idToken`) before the engine writes * them to the account table, with `sealToken` from `@arki/auth/seal`. Both keys come from one * `createSealKeys()` call. Give `privateKey` only to the process that opens tokens (a worker); * a process without it still signs people in and seals new tokens. Boot checks both keys * (`ARKI_AUTH_E011`). While set, the engine's token routes (`/get-access-token`, * `/refresh-token`, `/account-info`) answer 404: they would hand out sealed text. */ readonly sealTokens?: { readonly publicKey: string; readonly privateKey?: string; }; } & ProvidersFor<D>;",
       "jsdocSummary": "Values read at boot (from env), never at import."
     },
     {
@@ -1525,7 +1791,7 @@
       "subpath": "./sqlite",
       "name": "ProviderCredentialsMap",
       "kind": "type",
-      "signature": "export type ProviderCredentialsMap = { readonly google: ClientCredentials; readonly apple: ClientCredentials & { /** * The native app's bundle id. Native Apple id tokens name it as their audience, so * `signInWithIdToken` needs it; without it the audience checked is `clientId` (the Services ID * of web sign-in). */ readonly appBundleIdentifier?: string; }; readonly facebook: ClientCredentials; readonly microsoft: ClientCredentials & { readonly tenantId?: string; }; readonly github: ClientCredentials; };",
+      "signature": "export type ProviderCredentialsMap = { readonly google: ClientCredentials & { /** * `'offline'` asks Google for a refresh token, so the app can call Google APIs on the user's * behalf after the access token expires (about an hour), such as a nightly mailbox read. * Google sends one when the user consents to a scope set. Default: Google's (`'online'`). */ readonly accessType?: (typeof GOOGLE_ACCESS_TYPES)[number]; }; readonly apple: ClientCredentials & { /** * The native app's bundle id. Native Apple id tokens name it as their audience, so * `signInWithIdToken` needs it; without it the audience checked is `clientId` (the Services ID * of web sign-in). */ readonly appBundleIdentifier?: string; }; readonly facebook: ClientCredentials; readonly microsoft: ClientCredentials & { readonly tenantId?: string; }; readonly github: ClientCredentials; };",
       "jsdocSummary": "Credentials per social provider."
     },
     {
@@ -1579,6 +1845,20 @@
     },
     {
       "subpath": "./sqlite",
+      "name": "SignInLink",
+      "kind": "type",
+      "signature": "export type SignInLink = { readonly url: string; readonly expiresAt: Date; };",
+      "jsdocSummary": ""
+    },
+    {
+      "subpath": "./sqlite",
+      "name": "SignInLinkInput",
+      "kind": "type",
+      "signature": "export type SignInLinkInput = { readonly email: string; /** Where the link lands once signed in: a path on the app, or a trusted origin. Default `/`. */ readonly callbackURL?: string; };",
+      "jsdocSummary": ""
+    },
+    {
+      "subpath": "./sqlite",
       "name": "TestSignInOptions",
       "kind": "type",
       "signature": "export type TestSignInOptions = { readonly via?: PrincipalVia; readonly password?: string; };",
@@ -1611,6 +1891,13 @@
       "kind": "variable",
       "signature": "export declare const verificationIdColumns: { primaryColumn: (name?: string) => import(\"drizzle-orm\").HasRuntimeDefault<import(\"drizzle-orm\").HasDefault<import(\"drizzle-orm\").$Type<import(\"drizzle-orm\").IsPrimaryKey<import(\"drizzle-orm\").NotNull<import(\"@arki/db/sqlite\").SQLiteTextBuilder<[string, ...string[]]>>>, `verif_${string}`>>>; optionalColumn: (name: string) => import(\"drizzle-orm\").HasRuntimeDefault<import(\"drizzle-orm\").HasDefault<import(\"drizzle-orm\").$Type<import(\"@arki/db/sqlite\").SQLiteTextBuilder<[string, ...string[]]>, `verif_${string}` | null>>>; requiredColumn: (name: string) => import(\"drizzle-orm\").HasRuntimeDefault<import(\"drizzle-orm\").HasDefault<import(\"drizzle-orm\").$Type<import(\"drizzle-orm\").NotNull<import(\"@arki/db/sqlite\").SQLiteTextBuilder<[string, ...string[]]>>, `verif_${string}`>>>; reference: (name: string) => import(\"drizzle-orm\").$Type<import(\"drizzle-orm\").NotNull<import(\"@arki/db/sqlite\").SQLiteTextBuilder<[string, ...string[]]>>, `verif_${string}`>; optionalReference: (name: string) => import(\"drizzle-orm\").$Type<import(\"@arki/db/sqlite\").SQLiteTextBuilder<[string, ...string[]]>, `verif_${string}`>; foreignKey: (name: string, referenceFn: () => import(\"@arki/db/sqlite\").SQLiteColumn, options?: { onDelete?: import(\"@arki/db/sqlite\").OnDelete; }) => import(\"drizzle-orm\").$Type<import(\"drizzle-orm\").NotNull<import(\"@arki/db/sqlite\").SQLiteTextBuilder<[string, ...string[]]>>, `verif_${string}`>; optionalForeignKey: (name: string, referenceFn: () => import(\"@arki/db/sqlite\").SQLiteColumn, options?: { onDelete?: import(\"@arki/db/sqlite\").OnDelete; }) => import(\"drizzle-orm\").$Type<import(\"@arki/db/sqlite\").SQLiteTextBuilder<[string, ...string[]]>, `verif_${string}`>; createForeignKeyFactory: (referenceFn: () => import(\"@arki/db/sqlite\").SQLiteColumn) => { required: (name: string, options?: { onDelete?: import(\"@arki/db/sqlite\").OnDelete; }) => import(\"drizzle-orm\").$Type<import(\"drizzle-orm\").NotNull<import(\"@arki/db/sqlite\").SQLiteTextBuilder<[string, ...string[]]>>, `verif_${string}`>; optional: (name: string, options?: { onDelete?: import(\"@arki/db/sqlite\").OnDelete; }) => import(\"drizzle-orm\").$Type<import(\"@arki/db/sqlite\").SQLiteTextBuilder<[string, ...string[]]>, `verif_${string}`>; }; };",
       "jsdocSummary": ""
+    },
+    {
+      "subpath": "./sqlite",
+      "name": "WorkspaceInvitation",
+      "kind": "type",
+      "signature": "export type WorkspaceInvitation = { /** The invitation's id. The accept and decline endpoints take it, so the app's link carries it. */ readonly id: string; /** The invited address, lower case. Only a user with this address can accept. */ readonly email: string; /** The role the person gets on accepting (`member`, `admin`, `owner`, or several, comma-separated). */ readonly role: string; readonly organization: { readonly id: string; readonly name: string; }; readonly inviter: { readonly name: string; readonly email: string; }; readonly expiresAt: Date; /** The invite request: it can pick the mail's brand. */ readonly request?: Request; };",
+      "jsdocSummary": "A workspace invitation, as `sendInvitation` gets it: who is asked to join which workspace, by whom."
     },
     {
       "subpath": "./sqlite/workspaces",
@@ -2139,6 +2426,13 @@
     },
     {
       "subpath": "./zod",
+      "name": "socialMethodSchema",
+      "kind": "variable",
+      "signature": "export declare const socialMethodSchema: z.ZodEnum<{ apple: \"apple\"; facebook: \"facebook\"; github: \"github\"; google: \"google\"; microsoft: \"microsoft\"; }>;",
+      "jsdocSummary": "A social sign-in provider name (`'google'`, `'apple'`, …), from the same list `defineAuth` takes."
+    },
+    {
+      "subpath": "./zod",
       "name": "teamIdSchema",
       "kind": "variable",
       "signature": "export declare const teamIdSchema: z.ZodPipe<z.ZodString, z.ZodTransform<`team_${string}`, string>>;",
@@ -2171,15 +2465,19 @@
     "ARKI_AUTH_E008",
     "ARKI_AUTH_E009",
     "ARKI_AUTH_E010",
+    "ARKI_AUTH_E011",
     "ARKI_AUTH_E401",
     "ARKI_AUTH_E403",
     "ARKI_AUTH_E429",
     "ARKI_AUTH_E503",
     "auth.forbidden",
     "auth.not_found",
+    "auth.password_reset_refused",
     "auth.rate_limited",
+    "auth.seal_unopenable",
     "auth.session_not_fresh",
     "auth.sign_in_refused",
+    "auth.sign_up_refused",
     "auth.unauthenticated",
     "auth.unavailable"
   ]

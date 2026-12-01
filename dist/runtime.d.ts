@@ -5,9 +5,9 @@
 import type { AuthDefinition } from './definition.js';
 import type { Auth } from './pg/build.js';
 import type { AuthBindings, AuthTables, SessionValues } from './pg/types.js';
-export type { Auth } from './pg/build.js';
+export type { Auth, SignInLink, SignInLinkInput } from './pg/build.js';
 export type { AuthEngine } from './pg/engine.js';
-export type { AuthBindingEvents, AuthBindings, AuthDb, AuthTable, AuthEvents, AuthMailBrand, AuthMailBrandPicker, AuthLinkInputSchema, AuthLinkMailData, AuthLinkMailInput, AuthLinkTemplate, AuthRuntime, AuthSessions, AuthTables, AuthTemplates, AuthTestingApi, ClientIpSource, IdTokenSession, IdTokenSignIn, PrincipalFor, ProviderCredentials, ProviderCredentialsMap, OnlySessionColumns, RateLimitBinding, RateLimitStore, SessionEvents, SessionSummary, SessionValues, SignInFailure, TestSignInOptions, TestUserInput, } from './pg/types.js';
+export type { AuthBindingEvents, AuthBindings, AuthDb, AuthTable, AuthEvents, AuthMailBrand, AuthMailBrandPicker, AuthLinkInputSchema, AuthLinkMailData, AuthLinkMailInput, AuthLinkTemplate, AuthRuntime, AuthSessions, AuthTables, AuthTemplates, AuthTestingApi, ClientIpSource, IdTokenSession, IdTokenSignIn, PrincipalFor, ProviderCredentials, ProviderCredentialsMap, OnlySessionColumns, RateLimitBinding, RateLimitStore, SessionEvents, SessionSummary, SessionValues, SignInFailure, TestSignInOptions, TestUserInput, WorkspaceInvitation, } from './pg/types.js';
 export { assertAuthSecret } from './pg/secret.js';
 export { additionalFieldsFromColumns } from './pg/fields.js';
 export { authLinkInput } from './pg/mail.js';

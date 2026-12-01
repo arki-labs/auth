@@ -1,10 +1,17 @@
 import type { AuthDefinition, IdTokenMethodsOf, SocialMethod } from '../definition.js';
+import type { AuthCapabilities } from '../react/capabilities.js';
 import type { SessionIdOf, UserIdOf, UserRow } from '../principal.js';
 import type { AuthEngine } from './engine.js';
 import type { AuthBindingEvents, AuthBindings, AuthRuntime, AuthSessions, AuthTables, AuthTestingApi, IdTokenSession, IdTokenSignIn, PrincipalFor, SessionValues } from './types.js';
 /** A working auth. Build it with {@link createAuth}. */
 export type Auth<D extends AuthDefinition, T extends AuthTables> = {
     readonly definition: D;
+    /**
+     * What this server serves, as flags for UI. Unlike `authClient.capabilities`, `social` leaves out
+     * the providers the runtime turned off with `providers.<name>: null`. Plain data: send it to the
+     * browser (a loader, a server function) so the UI offers only what works here.
+     */
+    readonly capabilities: AuthCapabilities<D>;
     /** Serves the engine's routes under `/api/auth`. */
     readonly handler: (request: Request) => Promise<Response>;
     /** Who is calling, or `null` for a guest. A cookie and a bearer token together are `ARKI_AUTH_E401`. */
@@ -24,10 +31,27 @@ export type Auth<D extends AuthDefinition, T extends AuthTables> = {
      * `ARKI_AUTH_E429` over the limit, `ARKI_AUTH_E503` when the store fails.
      */
     readonly signInWithIdToken: (input: IdTokenSignIn<D>) => Promise<IdTokenSession<PrincipalFor<D, T>> | null>;
+    /**
+     * A one-time magic link that signs in as the user with `email`, handed back instead of mailed.
+     * For operator tools (impersonation, support), never for the user's own sign-in: whoever opens
+     * the link is signed in as that user, so give it only to the approved operator. It lasts as long
+     * as a mailed magic link and works once. `null` when no user has that address (none is created).
+     * Needs the `magicLink` method (`ARKI_AUTH_E001` otherwise).
+     */
+    readonly signInLink: (input: SignInLinkInput) => Promise<SignInLink | null>;
     /** The engine itself: for the E2E handler, tests and the escape hatch. Not for app code. */
     readonly engine: AuthEngine;
     /** Test-only helpers. Every call throws `ARKI_AUTH_E005` in production. */
     readonly testing: AuthTestingApi<UserRow<D, T>>;
+};
+export type SignInLinkInput = {
+    readonly email: string;
+    /** Where the link lands once signed in: a path on the app, or a trusted origin. Default `/`. */
+    readonly callbackURL?: string;
+};
+export type SignInLink = {
+    readonly url: string;
+    readonly expiresAt: Date;
 };
 /** Runtime values as the builder reads them: `providers` is checked at boot, not trusted. */
 export type CheckedRuntime = Omit<AuthRuntime<AuthDefinition>, 'providers'> & {

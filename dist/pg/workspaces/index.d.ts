@@ -6,6 +6,6 @@
  */
 export { createWorkspaceForeignKeys, createWorkspaceTables } from './schema.js';
 export type { CreateWorkspaceTablesOptions, OrganizationId, TeamId } from './schema.js';
-export { canSeeRow, getWorkspaceResource, reassignScope, registerWorkspaceResource, resetWorkspaceRegistry, resolveWriteScope, workspaceReadFilter, } from './kernel.js';
+export { canSeeRow, getWorkspaceResource, reassignScope, registerWorkspaceResource, resetWorkspaceRegistry, resolveWriteScope, workspaceReadersOf, workspaceReadFilter, } from './kernel.js';
 export type { WorkspaceResourceConfig } from './kernel.js';
 //# sourceMappingURL=index.d.ts.map

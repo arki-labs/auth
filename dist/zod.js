@@ -1,5 +1,6 @@
 import { z } from '@arki/contracts';
 import { accountId, authRequestId, organizationId, passkeyId, sessionId, teamId, userId, verificationId, } from './id-declarations.js';
+import { SOCIAL_METHODS } from './definition.js';
 /** A schema that takes a string and gives the declaration's id type, or fails with the prefix it wanted. */
 function idSchema(declaration) {
     return z.string().transform((value, context) => {
@@ -20,4 +21,6 @@ export const organizationIdSchema = idSchema(organizationId);
 export const teamIdSchema = idSchema(teamId);
 /** An email address. */
 export const emailSchema = z.email();
+/** A social sign-in provider name (`'google'`, `'apple'`, …), from the same list `defineAuth` takes. */
+export const socialMethodSchema = z.enum(SOCIAL_METHODS);
 //# sourceMappingURL=zod.js.map

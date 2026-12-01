@@ -11,7 +11,6 @@ import type { Mailer, MailTemplate } from '@arki/mail';
 import type { AuthLinkData, AuthLinkInput, magicLink } from '@arki/mail/templates/auth';
 
 import type { SIGN_IN_FAILURE_REASONS } from '../boundary-failures.js';
-
 import type {
   AuthDefinition,
   AuthMethod,
@@ -73,9 +72,19 @@ type ClientCredentials = {
   readonly scope?: readonly string[];
 };
 
+/** Google's `access_type` values. */
+export const GOOGLE_ACCESS_TYPES = ['offline', 'online'] as const;
+
 /** Credentials per social provider. */
 export type ProviderCredentialsMap = {
-  readonly google: ClientCredentials;
+  readonly google: ClientCredentials & {
+    /**
+     * `'offline'` asks Google for a refresh token, so the app can call Google APIs on the user's
+     * behalf after the access token expires (about an hour), such as a nightly mailbox read.
+     * Google sends one when the user consents to a scope set. Default: Google's (`'online'`).
+     */
+    readonly accessType?: (typeof GOOGLE_ACCESS_TYPES)[number];
+  };
   readonly apple: ClientCredentials & {
     /**
      * The native app's bundle id. Native Apple id tokens name it as their audience, so
@@ -96,11 +105,16 @@ export type ProviderCredentials<K extends SocialMethod> = ProviderCredentialsMap
  */
 type DisabledProviders<D> = Readonly<Partial<Record<Exclude<SocialMethod, SocialMethodsOf<D>>, never>>>;
 
-/** `providers` holds exactly the enabled social methods; without any, it may be left out. */
+/**
+ * `providers` holds exactly the enabled social methods; without any, it may be left out. `null`
+ * turns an enabled provider off in this environment: boot goes on without it and logs a warning,
+ * and `auth.capabilities.social` leaves it out. Credentials that are missing or empty are still
+ * `ARKI_AUTH_E001`, so only a deliberate `null` turns a provider off.
+ */
 type ProvidersFor<D> = [SocialMethodsOf<D>] extends [never]
   ? { readonly providers?: DisabledProviders<D> }
   : {
-      readonly providers: { readonly [K in SocialMethodsOf<D>]: ProviderCredentials<K> } & DisabledProviders<D>;
+      readonly providers: { readonly [K in SocialMethodsOf<D>]: ProviderCredentials<K> | null } & DisabledProviders<D>;
     };
 
 /**
@@ -110,8 +124,7 @@ type ProvidersFor<D> = [SocialMethodsOf<D>] extends [never]
  * other, never both: boot checks the value against its schema.
  */
 export type ClientIpSource =
-  | { readonly header: string; readonly from?: undefined }
-  | { readonly from: 'socket'; readonly header?: undefined };
+  { readonly header: string; readonly from?: undefined } | { readonly from: 'socket'; readonly header?: undefined };
 
 /** Values read at boot (from env), never at import. */
 export type AuthRuntime<D> = {
@@ -128,6 +141,15 @@ export type AuthRuntime<D> = {
    * Production needs it (`ARKI_AUTH_E009`).
    */
   readonly clientIp?: ClientIpSource;
+  /**
+   * Seals the provider tokens (`accessToken`, `refreshToken`, `idToken`) before the engine writes
+   * them to the account table, with `sealToken` from `@arki/auth/seal`. Both keys come from one
+   * `createSealKeys()` call. Give `privateKey` only to the process that opens tokens (a worker);
+   * a process without it still signs people in and seals new tokens. Boot checks both keys
+   * (`ARKI_AUTH_E011`). While set, the engine's token routes (`/get-access-token`,
+   * `/refresh-token`, `/account-info`) answer 404: they would hand out sealed text.
+   */
+  readonly sealTokens?: { readonly publicKey: string; readonly privateKey?: string };
 } & ProvidersFor<D>;
 
 /** The input of an auth link mail: the `@arki/mail/templates/auth` link input, plus the brand's site. */
@@ -247,6 +269,19 @@ export type SignInFailure = (typeof SIGN_IN_FAILURE_REASONS)[number];
  * tokens, cookies, headers or bodies.
  */
 export type AuthEvents<P, U> = {
+  /**
+   * Runs before the engine deletes a workspace, once it has checked that the caller may. Erase or move what the
+   * app keeps in the workspace here. The engine's own delete runs in several steps outside one transaction, so an
+   * app row that still points into the workspace can stop it halfway and leave the workspace with no members.
+   * A throw stops the delete before the engine deletes anything. The ids are the engine's, with the prefixes the
+   * app's workspace tables give them; parse them with the app's own id schemas.
+   */
+  readonly beforeWorkspaceDelete?: (event: { readonly organizationId: string }) => void | Promise<void>;
+  /** Runs before the engine deletes one team of a workspace, as `beforeWorkspaceDelete` does for a workspace. */
+  readonly beforeTeamDelete?: (event: {
+    readonly organizationId: string;
+    readonly teamId: string;
+  }) => void | Promise<void>;
   readonly beforeUserCreate?: (event: {
     readonly email: string;
     readonly method: AuthMethod;
@@ -280,6 +315,21 @@ export type PrincipalFor<D, T extends PrincipalTables> = Principal<UserRow<D, T>
 export type AuthBindingEvents<D, T extends AuthTables, S> = AuthEvents<PrincipalFor<D, T>, UserRow<D, T>> &
   SessionEvents<UserIdOf<T>, SessionIdOf<T>, S>;
 
+/** A workspace invitation, as `sendInvitation` gets it: who is asked to join which workspace, by whom. */
+export type WorkspaceInvitation = {
+  /** The invitation's id. The accept and decline endpoints take it, so the app's link carries it. */
+  readonly id: string;
+  /** The invited address, lower case. Only a user with this address can accept. */
+  readonly email: string;
+  /** The role the person gets on accepting (`member`, `admin`, `owner`, or several, comma-separated). */
+  readonly role: string;
+  readonly organization: { readonly id: string; readonly name: string };
+  readonly inviter: { readonly name: string; readonly email: string };
+  readonly expiresAt: Date;
+  /** The invite request: it can pick the mail's brand. */
+  readonly request?: Request;
+};
+
 export type AuthBindings<
   D extends AuthDefinition,
   T extends AuthTables,
@@ -303,6 +353,14 @@ export type AuthBindings<
   /** The principal's roles. A throwing resolver fails the request; it never makes a guest. */
   readonly roles?: (user: UserRow<D, T>) => readonly string[] | Promise<readonly string[]>;
   readonly on?: AuthBindingEvents<D, T, OnlySessionColumns<S, SessionValues<T>>>;
+  /**
+   * Tells the invited person about a workspace invitation (the definition turns `workspaces` on).
+   * Runs on every invite and every re-sent invite (`resend: true`), before the engine answers. The
+   * app builds the link from `invitation.id` and sends its own mail. The engine logs a throw and
+   * still answers 200 with the invitation made, so log your own send failures; a re-send tries
+   * again. Without it, invitations are made and nobody is told.
+   */
+  readonly sendInvitation?: (invitation: WorkspaceInvitation) => Promise<void>;
   /** Escape hatch: `tanstackStart()`, app plugins. */
   readonly plugins?: readonly BetterAuthPlugin[];
 };

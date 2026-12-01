@@ -1,5 +1,5 @@
 /**
- * Stable error codes. Boot mistakes (`E001`–`E003`, `E007`, `E009`) throw while the auth is built; `E008`
+ * Stable error codes. Boot mistakes (`E001`–`E003`, `E007`, `E009`, `E011`) throw while the auth is built; `E008`
  * is a procedure whose contract does not declare its policy; the rest are request-time failures
  * that the transports turn into their wire shape.
  */
@@ -78,6 +78,14 @@ export declare const AUTH_ERROR_CODES: {
      * @verify bun run test -- src/pg/security/rate-limit.test.ts
      */
     readonly socketAddressMissing: 'ARKI_AUTH_E010';
+    /**
+     * A seal key does not parse: `runtime().sealTokens` at boot, or the key given to `sealToken` or
+     * `unsealToken`. Often a truncated env value, or the public and private keys swapped.
+     *
+     * @fix Set the keys to the `publicKey` and `privateKey` text one `createSealKeys()` call returned, unchanged.
+     * @verify bun run test -- src/seal.test.ts
+     */
+    readonly sealKeyInvalid: 'ARKI_AUTH_E011';
     /**
      * No principal, or a cookie and a bearer token on one request.
      *

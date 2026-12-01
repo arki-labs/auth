@@ -90,13 +90,22 @@
     "source": "src/errors.ts:80"
   },
   {
+    "code": "ARKI_AUTH_E011",
+    "package": "@arki/auth",
+    "kind": "thrown",
+    "what": "A seal key does not parse: `runtime().sealTokens` at boot, or the key given to `sealToken` or `unsealToken`. Often a truncated env value, or the public and private keys swapped.",
+    "fix": "Set the keys to the `publicKey` and `privateKey` text one `createSealKeys()` call returned, unchanged.",
+    "verify": "bun run test -- src/seal.test.ts",
+    "source": "src/errors.ts:88"
+  },
+  {
     "code": "ARKI_AUTH_E401",
     "package": "@arki/auth",
     "kind": "thrown",
     "what": "No principal, or a cookie and a bearer token on one request.",
     "fix": "Sign in, and send either the cookie or the bearer token, not both.",
     "verify": "bun run test -- src/steps.test.ts",
-    "source": "src/errors.ts:87"
+    "source": "src/errors.ts:95"
   },
   {
     "code": "ARKI_AUTH_E403",
@@ -105,7 +114,7 @@
     "what": "A `role()` or `verified` check refused the principal.",
     "fix": "Verify the email, or give the user the required role.",
     "verify": "bun run test -- src/steps.test.ts",
-    "source": "src/errors.ts:94"
+    "source": "src/errors.ts:102"
   },
   {
     "code": "ARKI_AUTH_E429",
@@ -114,7 +123,7 @@
     "what": "The rate limiter refused the request.",
     "fix": "Wait for the `Retry-After` seconds, then try again.",
     "verify": "bun run test -- src/pg/sessions.test.ts",
-    "source": "src/errors.ts:101"
+    "source": "src/errors.ts:109"
   },
   {
     "code": "ARKI_AUTH_E503",
@@ -123,7 +132,7 @@
     "what": "The rate-limit store failed, so the request is refused rather than let through.",
     "fix": "Bring the rate-limit store (Redis through `@arki/kv`) back up. Do not turn the limiter off.",
     "verify": "bun run test -- src/pg/sessions.test.ts",
-    "source": "src/errors.ts:108"
+    "source": "src/errors.ts:116"
   },
   {
     "code": "auth.forbidden",
@@ -144,6 +153,15 @@
     "source": "src/boundary-failures.ts:46"
   },
   {
+    "code": "auth.password_reset_refused",
+    "package": "@arki/auth",
+    "kind": "failure",
+    "what": "A password reset was refused: the link is wrong, expired or used, the new password is too short or too long, or too many attempts. Asking for a reset for an unknown email is not refused, so the answer never tells whether an account exists.",
+    "fix": "Show the reason: ask for a new link, pick another password, or wait.",
+    "verify": "bun run test -- src/react/account-handlers.test.ts",
+    "source": "src/boundary-failures.ts:113"
+  },
+  {
     "code": "auth.rate_limited",
     "package": "@arki/auth",
     "kind": "failure",
@@ -151,6 +169,15 @@
     "fix": "Wait the retryAfter seconds before trying again.",
     "verify": "bun run test -- src/http.test.ts",
     "source": "src/boundary-failures.ts:56"
+  },
+  {
+    "code": "auth.seal_unopenable",
+    "package": "@arki/auth",
+    "kind": "failure",
+    "what": "A sealed value that does not open: it was changed after sealing, cut short, sealed for another key pair, or written in a format this version does not read. The user cannot fix it; an operator must check that the private key matches the public key that sealed the value.",
+    "fix": "Give `unsealToken` the private key from the same `createSealKeys()` pair as the sealing public key. A value that was changed cannot be recovered: have the user connect the provider again.",
+    "verify": "bun run test -- src/seal.test.ts",
+    "source": "src/seal.ts:46"
   },
   {
     "code": "auth.session_not_fresh",
@@ -169,6 +196,15 @@
     "fix": "Show the reason to the person signing in: check the credentials, verify the email, or wait.",
     "verify": "bun run test -- src/react/sign-in-form.test.tsx",
     "source": "src/boundary-failures.ts:81"
+  },
+  {
+    "code": "auth.sign_up_refused",
+    "package": "@arki/auth",
+    "kind": "failure",
+    "what": "A sign-up was refused: the email has an account, the app is invite-only, the password is too short or too long, or too many attempts. The reason is the only detail; the server's own text never reaches the form.",
+    "fix": "Show the reason to the person signing up: sign in instead, ask for an invite, pick another password, or wait.",
+    "verify": "bun run test -- src/react/account-handlers.test.ts",
+    "source": "src/boundary-failures.ts:97"
   },
   {
     "code": "auth.unauthenticated",
